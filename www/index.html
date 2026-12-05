@@ -206,6 +206,19 @@ input[type=datetime-local],input[type=time]{width:100%;margin-top:10px;padding:1
 .toast.on{transform:translate(-50%,0);visibility:visible}
 .toast button{background:rgba(127,127,127,.25);padding:9px 14px;border-radius:12px;font-weight:800}
 .toast button:empty{display:none}
+
+.tut{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 24px) 26px calc(env(safe-area-inset-bottom) + 26px);max-width:520px;margin:0 auto}
+.tut .skip{align-self:flex-end;background:none;color:var(--muted);font-weight:700;font-size:15px;padding:6px 4px;min-height:30px}
+.tut .body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:20px}
+.tut .ic{width:104px;height:104px;border-radius:30px}
+.tut .ic svg{width:50px;height:50px}
+.tut h2{margin:0;font-size:27px;font-weight:800;letter-spacing:-.01em}
+.tut p{margin:0;color:var(--muted);font-size:16px;font-weight:500;line-height:1.55;max-width:330px}
+.tut .dots{display:flex;gap:8px;justify-content:center;margin:22px 0}
+.tut .dots i{width:8px;height:8px;border-radius:50%;background:var(--line);transition:all .2s}
+.tut .dots i.on{background:var(--ink);width:22px;border-radius:5px}
+.tut .next{width:100%;border-radius:20px;padding:18px;font-size:17px;font-weight:800;background:var(--ink);color:var(--bg)}
 </style>
 </head>
 <body>
@@ -263,7 +276,7 @@ const KEY='poppy-data', SKEY='poppy-set', INTERVAL_H=4;
 const SEED_RAW = /*__SEED__*/[];
 
 let S = {entries:[], timer:null, sleep:null, offset:0,
-  set:{remOn:true, nightMute:false, notif:true, babyName:'Tommi', theme:'auto', feedCollapsed:false, meds:{}}};
+  set:{remOn:true, nightMute:false, notif:true, babyName:'Tommi', theme:'auto', feedCollapsed:false, meds:{}, tutorialSeen:false}};
 let tab = 'feed', sig = '';
 const $ = s => document.querySelector(s);
 const now = () => Date.now() + S.offset;
@@ -680,6 +693,7 @@ function drawSheet(){
     h += field('Nome del bambino', `<input data-f="babyName" class="nameinput" value="${escAttr(S.set.babyName)}">`);
     h += `<div class="setrow"><div><div class="lab">Notifiche</div><div class="sub2">Promemoria tiralatte e farmaci</div></div>${sw('notif', S.set.notif)}</div>`;
     h += field('Tema', seg('theme', [['auto','Auto'],['light','Chiaro'],['dark','Scuro']], S.set.theme));
+    h += `<button class="setrow" data-act="tutorial" style="width:100%;text-align:left;background:none"><div><div class="lab">Rivedi il tutorial</div><div class="sub2">Come si usa Poppy</div></div><span class="sub2">›</span></button>`;
     const meds = Object.entries(S.set.meds||{}).filter(([n,m])=>m&&m.on);
     if (meds.length){
       h += `<div class="label" style="margin:16px 0 2px">Promemoria farmaci</div>`;
@@ -805,6 +819,7 @@ $('#sheet').addEventListener('click', async e => {
       persistSet(); reschedule(); drawSheet(); return;
     }
     if (b.dataset.k === 'theme'){ S.set.theme = b.dataset.v; persistSet(); applyTheme(); drawSheet(); return; }
+    if (b.dataset.act === 'tutorial'){ closeSheet(); showTutorial(); return; }
     if (b.closest('[data-soon]')){ toast('Arriva col prossimo aggiornamento'); return; }
     if (b.dataset.act === 'closeSettings'){
       S.set.babyName = (SH.babyName || 'Tommi').trim() || 'Tommi';
@@ -981,12 +996,43 @@ function toast(msg, action, fn){
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), action ? 5000 : 2200);
 }
 
+/* ---------- tutorial primo avvio ---------- */
+function showTutorial(){
+  const steps = [
+    {icon:'heart', cls:'sx',  title:'Benvenuto in Poppy', text:'Il diario semplice di pappe, nanna e tiralatte. I dati restano sul telefono.'},
+    {icon:'heart', cls:'sx',  title:'Poppata al seno',     text:'Tocca SX o DX per avviare il timer. Puoi mettere in pausa, cambiare lato e chiudere la poppata.'},
+    {icon:'bottle',cls:'bot', title:'Registra tutto',      text:'Biberon, tiralatte, nanna e farmaci con un tocco, dai tasti rapidi.'},
+    {icon:'drop',  cls:'pump',title:'Promemoria',          text:'Attiva gli avvisi per il tiralatte (ogni 4 h) e per i farmaci, a orario fisso o a intervalli.'},
+    {icon:'gear',  cls:'man', title:'Personalizza',        text:'Dalla rotellina cambi nome del bimbo, tema e notifiche. Presto: sincronizzazione tra due genitori.'}
+  ];
+  let i = 0;
+  const el = document.createElement('div'); el.className = 'tut';
+  const finish = () => { S.set.tutorialSeen = true; persistSet(); el.remove(); };
+  const draw = () => {
+    const s = steps[i], last = i === steps.length-1;
+    el.innerHTML = `
+      <button class="skip">${last?'':'Salta'}</button>
+      <div class="body">
+        <div class="ic ${s.cls}">${I[s.icon]}</div>
+        <h2>${s.title}</h2><p>${s.text}</p>
+      </div>
+      <div class="dots">${steps.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>
+      <button class="next">${last?'Inizia':'Avanti'}</button>`;
+  };
+  el.addEventListener('click', e => {
+    if (e.target.closest('.skip')){ buzz(); finish(); }
+    else if (e.target.closest('.next')){ buzz(); if (i < steps.length-1){ i++; draw(); } else finish(); }
+  });
+  draw(); document.body.appendChild(el);
+}
+
 /* ---------- avvio ---------- */
 seedIfEmpty();
 loadStore();
 applySettings();
 reschedule();
 render();
+if (!S.set.tutorialSeen) showTutorial();
 setInterval(tick, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ render(); reschedule(); } });
 </script>
