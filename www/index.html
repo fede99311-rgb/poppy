@@ -277,7 +277,7 @@ const KEY='poppy-data', SKEY='poppy-set', INTERVAL_H=4;
 const SEED_RAW = /*__SEED__*/[];
 
 let S = {entries:[], timer:null, sleep:null, offset:0,
-  set:{remOn:true, nightMute:false, notif:true, babyName:'Tommi', theme:'auto', feedCollapsed:false, meds:{}, tutorialSeen:false, sync:null}};
+  set:{remOn:true, nightMute:false, notif:true, alarmMode:'notifica', babyName:'Tommi', theme:'auto', feedCollapsed:false, meds:{}, tutorialSeen:false, sync:null}};
 let SYNC = {on:false, babyId:null, code:null, applying:false, last:{}};
 let tab = 'feed', sig = '';
 const $ = s => document.querySelector(s);
@@ -411,9 +411,17 @@ function applyNight(at){
 }
 function pumpDue(){ const lp=lastPump(); if(!lp) return 0; return applyNight(lp + INTERVAL_H*3600000); }
 
+const CH_DEFAULT='poppy_default', CH_ALARM='poppy_alarm';
 const NOTIF = {
   timers:{},
   get plugin(){ return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; },
+  async initChannels(){
+    if(!this.plugin) return;
+    try{
+      await this.plugin.createChannel({id:CH_DEFAULT, name:'Promemoria', description:'Avvisi di pappe e farmaci', importance:4, visibility:1, vibration:true});
+      await this.plugin.createChannel({id:CH_ALARM, name:'Sveglia', description:'Avvisi insistenti tipo sveglia', importance:5, visibility:1, vibration:true, sound:'poppy_alarm'});
+    }catch(e){}
+  },
   async ensurePerm(){
     try{
       if(this.plugin){ const p=await this.plugin.requestPermissions(); return p.display==='granted'; }
@@ -426,27 +434,45 @@ const NOTIF = {
   },
   web(title,body){ try{ if('Notification' in window && Notification.permission==='granted') new Notification(title,{body}); }catch(e){} },
   _timer(id, ms, title, body){ if(this.timers[id]) clearTimeout(this.timers[id]); if(ms<=0){ this.web(title,body); return; } this.timers[id]=setTimeout(()=>this.web(title,body), Math.min(ms, 2**31-1)); },
-  async scheduleOnce(id, at, title, body){
-    if(this.plugin){ try{ await this.plugin.cancel({notifications:[{id}]}); await this.plugin.schedule({notifications:[{id, title, body, schedule:{at:new Date(at), allowWhileIdle:true}}]}); }catch(e){} return; }
+  async scheduleOnce(id, at, title, body, channelId){
+    if(this.plugin){ try{ await this.plugin.cancel({notifications:[{id}]}); await this.plugin.schedule({notifications:[{id, title, body, channelId, schedule:{at:new Date(at), allowWhileIdle:true}}]}); }catch(e){} return; }
     this._timer(id, at-Date.now(), title, body);
   },
-  async scheduleDaily(id, hour, minute, title, body){
-    if(this.plugin){ try{ await this.plugin.cancel({notifications:[{id}]}); await this.plugin.schedule({notifications:[{id, title, body, schedule:{on:{hour, minute}, allowWhileIdle:true, repeats:true}}]}); }catch(e){} return; }
+  async scheduleBurst(baseId, count, gap, at, title, body, channelId){
+    if(this.plugin){ try{
+      const ns=[]; for(let k=0;k<count;k++) ns.push({id:baseId+k, title, body, channelId, schedule:{at:new Date(at+k*gap), allowWhileIdle:true}});
+      await this.plugin.cancel({notifications: ns.map(n=>({id:n.id})) });
+      await this.plugin.schedule({notifications:ns});
+    }catch(e){} return; }
+    this._timer(baseId, at-Date.now(), title, body);
+  },
+  async scheduleDaily(id, hour, minute, title, body, channelId){
+    if(this.plugin){ try{ await this.plugin.cancel({notifications:[{id}]}); await this.plugin.schedule({notifications:[{id, title, body, channelId, schedule:{on:{hour, minute}, allowWhileIdle:true, repeats:true}}]}); }catch(e){} return; }
     const n=new Date(); n.setHours(hour,minute,0,0); if(n.getTime()<=Date.now()) n.setDate(n.getDate()+1);
     this._timer(id, n.getTime()-Date.now(), title, body);
   },
-  cancel(id){ if(this.timers[id]){ clearTimeout(this.timers[id]); delete this.timers[id]; } if(this.plugin){ try{ this.plugin.cancel({notifications:[{id}]}); }catch(e){} } }
+  cancel(id){ if(this.timers[id]){ clearTimeout(this.timers[id]); delete this.timers[id]; } if(this.plugin){ try{ this.plugin.cancel({notifications:[{id}]}); }catch(e){} } },
+  cancelBurst(baseId, count){ for(let k=0;k<count;k++) this.cancel(baseId+k); }
 };
+const PUMP_BURST = 6;
 function reschedule(){
+  const alarm = S.set.alarmMode === 'sveglia';
+  const ch = alarm ? CH_ALARM : CH_DEFAULT;
   // tiralatte
-  if(S.set.notif && S.set.remOn){ const at=pumpDue(); if(at) NOTIF.scheduleOnce(4001, at, 'Tiralatte', 'Sono passate '+INTERVAL_H+' ore dall’ultima tirata.'); else NOTIF.cancel(4001); }
-  else NOTIF.cancel(4001);
+  NOTIF.cancelBurst(4001, PUMP_BURST);
+  if(S.set.notif && S.set.remOn){
+    const at = pumpDue();
+    if(at){
+      if(alarm) NOTIF.scheduleBurst(4001, PUMP_BURST, 60000, at, 'Tiralatte', 'È ora del tiralatte — sono passate '+INTERVAL_H+' ore.', ch);
+      else NOTIF.scheduleOnce(4001, at, 'Tiralatte', 'Sono passate '+INTERVAL_H+' ore dall’ultima tirata.', ch);
+    }
+  }
   // farmaci
   for(const [name,m] of Object.entries(S.set.meds||{})){
     const id=hashId(name);
     if(S.set.notif && m && m.on){
-      if(m.mode==='daily'){ const [hh,mm]=(m.time||'09:00').split(':').map(Number); NOTIF.scheduleDaily(id, hh||0, mm||0, 'Promemoria: '+name, 'È ora di '+name+'.'); }
-      else { const last=lastMed(name)||now(); NOTIF.scheduleOnce(id, last + (m.hours||8)*3600000, 'Promemoria: '+name, 'Sono passate '+(m.hours||8)+' h da '+name+'.'); }
+      if(m.mode==='daily'){ const [hh,mm]=(m.time||'09:00').split(':').map(Number); NOTIF.scheduleDaily(id, hh||0, mm||0, 'Promemoria: '+name, 'È ora di '+name+'.', ch); }
+      else { const last=lastMed(name)||now(); NOTIF.scheduleOnce(id, last + (m.hours||8)*3600000, 'Promemoria: '+name, 'Sono passate '+(m.hours||8)+' h da '+name+'.', ch); }
     } else NOTIF.cancel(id);
   }
 }
@@ -728,6 +754,8 @@ function drawSheet(){
     h += `<h2><span class="ic man">${I.gear}</span>Impostazioni</h2>`;
     h += field('Nome del bambino', `<input data-f="babyName" class="nameinput" value="${escAttr(S.set.babyName)}">`);
     h += `<div class="setrow"><div><div class="lab">Notifiche</div><div class="sub2">Promemoria tiralatte e farmaci</div></div>${sw('notif', S.set.notif)}</div>`;
+    h += field('Tipo di avviso', seg('alarmMode', [['notifica','Notifica'],['sveglia','Sveglia']], S.set.alarmMode) +
+         `<div class="hint" style="margin:8px 0 0">La sveglia usa suono forte e vibrazione decisa; per il tiralatte si ripete finché non registri la tirata.</div>`);
     h += field('Tema', seg('theme', [['auto','Auto'],['light','Chiaro'],['dark','Scuro']], S.set.theme));
     h += `<button class="setrow" data-act="tutorial" style="width:100%;text-align:left;background:none"><div><div class="lab">Rivedi il tutorial</div><div class="sub2">Come si usa Poppy</div></div><span class="sub2">›</span></button>`;
     const meds = Object.entries(S.set.meds||{}).filter(([n,m])=>m&&m.on);
@@ -874,6 +902,7 @@ $('#sheet').addEventListener('click', async e => {
       persistSet(); reschedule(); drawSheet(); return;
     }
     if (b.dataset.k === 'theme'){ S.set.theme = b.dataset.v; persistSet(); applyTheme(); drawSheet(); return; }
+    if (b.dataset.k === 'alarmMode'){ S.set.alarmMode = b.dataset.v; persistSet(); reschedule(); drawSheet(); return; }
     if (b.dataset.act === 'tutorial'){ closeSheet(); showTutorial(); return; }
     if (b.dataset.act === 'sync'){ openSheet('sync'); return; }
     if (b.closest('[data-soon]')){ toast('Arriva col prossimo aggiornamento'); return; }
@@ -1113,6 +1142,7 @@ function showTutorial(){
 seedIfEmpty();
 loadStore();
 applySettings();
+NOTIF.initChannels();
 reschedule();
 render();
 if (!S.set.tutorialSeen) showTutorial();
