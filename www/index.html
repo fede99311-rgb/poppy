@@ -15,12 +15,14 @@
   --bg:#fbf6f1;--card:#fff;--ink:#2b2633;--muted:#8d8597;--line:#efe7df;
   --sx:#ec7f74;--sx-soft:#fde6e2;--dx:#5f97d6;--dx-soft:#e1ecfa;
   --bot:#e9a23b;--bot-soft:#fcefd8;--pump:#9a7fdc;--pump-soft:#eee7fb;
-  --nap:#3fa69a;--nap-soft:#dcf2ee;
+  --nap:#3fa69a;--nap-soft:#dcf2ee;--med:#2f9c8f;
   --shadow:0 6px 22px rgba(70,45,30,.07);--r:24px;
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#17151c;--card:#221f29;--ink:#f2eef6;--muted:#9c95a8;--line:#312c39;
   --sx-soft:#40292a;--dx-soft:#212f41;--bot-soft:#3b301c;--pump-soft:#2e2742;--nap-soft:#1d3532;--shadow:none}}
+html.t-light{--bg:#fbf6f1;--card:#fff;--ink:#2b2633;--muted:#8d8597;--line:#efe7df;--sx-soft:#fde6e2;--dx-soft:#e1ecfa;--bot-soft:#fcefd8;--pump-soft:#eee7fb;--nap-soft:#dcf2ee;--shadow:0 6px 22px rgba(70,45,30,.07)}
+html.t-dark{--bg:#17151c;--card:#221f29;--ink:#f2eef6;--muted:#9c95a8;--line:#312c39;--sx-soft:#40292a;--dx-soft:#212f41;--bot-soft:#3b301c;--pump-soft:#2e2742;--nap-soft:#1d3532;--shadow:none}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
@@ -34,6 +36,9 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .top h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.02em}
 .top .hello,.top .date{color:var(--muted);font-size:14px;font-weight:600}
 .top .date{text-transform:capitalize;text-align:right}
+.topbtns{display:flex;align-items:center;gap:10px}
+.gearbtn{width:40px;height:40px;border-radius:13px;background:var(--card);box-shadow:var(--shadow);color:var(--muted);display:grid;place-items:center}
+.gearbtn svg{width:22px;height:22px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5cc58a;margin-left:6px;vertical-align:middle}
 .dot.off{background:#e5534b}
 
@@ -43,6 +48,11 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .hero .big em{font-style:normal}
 .hero .sub{color:var(--muted);font-size:15px;font-weight:500}
 .c-sx{color:var(--sx)}.c-dx{color:var(--dx)}
+.chev{background:none;color:var(--muted);display:inline-grid;place-items:center;width:26px;height:26px;vertical-align:middle;transition:transform .2s}
+.chev svg{width:18px;height:18px}
+.chev.open{transform:rotate(180deg)}
+.collapsed-start{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;padding:16px;border-radius:16px;font-weight:800;font-size:16px;color:#fff}
+.collapsed-start svg{width:16px;height:16px;fill:currentColor;stroke:none}
 .sides{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
 .side{position:relative;border-radius:22px;padding:26px 10px 20px;display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .12s}
 .side b{font-size:38px;font-weight:800;line-height:1}
@@ -80,7 +90,6 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .napc .main{flex:1}
 .napc b{display:block;font-size:20px;font-weight:800;color:var(--nap);font-variant-numeric:tabular-nums}
 .napc span{font-size:13px;color:var(--muted);font-weight:600}
-.napc button{background:var(--nap);color:#fff;font-weight:800;padding:13px 14px;border-radius:15px;font-size:14px}
 .napc .ic.nap{background:var(--card)}
 
 .pumpc{display:flex;align-items:center;gap:14px;background:var(--pump-soft);margin-top:12px;padding:16px}
@@ -103,6 +112,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .ic.bot{background:var(--bot-soft);color:var(--bot)}.ic.pump{background:var(--pump-soft);color:var(--pump)}
 .ic.sx{background:var(--sx-soft);color:var(--sx)}.ic.dx{background:var(--dx-soft);color:var(--dx)}
 .ic.nap{background:var(--nap-soft);color:var(--nap)}
+.ic.med{background:var(--nap-soft);color:var(--med)}
 .ic.man{background:var(--line);color:var(--ink)}
 
 .sect{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 10px}
@@ -165,9 +175,19 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .amount.sm .val{font-size:26px}.amount.sm .val small{font-size:14px}
 .segrow{display:grid;grid-template-columns:118px 1fr;gap:10px;align-items:center;margin-bottom:10px}
 .segrow .seg button{padding:12px 4px}
-input[type=datetime-local]{width:100%;margin-top:10px;padding:13px;border-radius:13px;border:1px solid var(--line);
+input[type=datetime-local],input[type=time]{width:100%;margin-top:10px;padding:13px;border-radius:13px;border:1px solid var(--line);
   background:var(--bg);color:var(--ink);font:inherit;font-size:16px;font-weight:600}
 .field>input[type=datetime-local]:first-of-type{margin-top:0}
+.nameinput{width:100%;padding:13px;border-radius:13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;font-weight:700}
+.medrem{background:var(--bg);border-radius:16px;padding:14px 14px 2px;margin-bottom:10px}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.setrow:last-of-type{border:0}
+.setrow .lab{font-weight:800;font-size:15px}
+.setrow .sub2{font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
+.sw{width:52px;height:30px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .15s}
+.sw.on{background:var(--nap)}
+.sw i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw.on i{left:25px}
 .save{width:100%;border-radius:20px;padding:19px;font-size:18px;font-weight:800;color:#fff;margin-top:2px}
 .save.bottle{background:var(--bot)}.save.pump{background:var(--pump)}.save.manual{background:var(--sx)}.save.nap{background:var(--nap)}
 .save.edit{background:var(--ink);color:var(--card)}
@@ -192,7 +212,7 @@ input[type=datetime-local]{width:100%;margin-top:10px;padding:13px;border-radius
 
 <header class="top">
   <div><div class="hello">Diario pappe <span class="dot" id="net"></span></div><h1 id="babyname">Tommi</h1></div>
-  <div class="date" id="date"></div>
+  <div class="topbtns"><div class="date" id="date"></div><button class="gearbtn" id="gear" aria-label="Impostazioni"></button></div>
 </header>
 
 <section class="card hero" id="hero"></section>
@@ -203,7 +223,7 @@ input[type=datetime-local]{width:100%;margin-top:10px;padding:13px;border-radius
   <button class="qa" data-open="bottle"><span class="ic bot" data-i="bottle"></span>Biberon</button>
   <button class="qa" data-open="pump"><span class="ic pump" data-i="drop"></span>Tiralatte</button>
   <button class="qa" data-open="nap"><span class="ic nap" data-i="moon"></span>Nanna</button>
-  <button class="qa" data-open="manual"><span class="ic man" data-i="pen"></span>A mano</button>
+  <button class="qa" data-open="farmaco"><span class="ic med" data-i="pill"></span>Farmaci</button>
 </section>
 
 <div class="sect"><h3>Oggi</h3></div>
@@ -212,6 +232,7 @@ input[type=datetime-local]{width:100%;margin-top:10px;padding:13px;border-radius
 <nav class="tabs" id="tabs">
   <button data-tab="feed" class="on">Pasti e nanna</button>
   <button data-tab="pump">Latte tirato</button>
+  <button data-tab="med">Farmaci</button>
 </nav>
 <section id="list"></section>
 <div class="foot"><button id="imp">Importa dati</button> · <button id="csv">Esporta CSV</button>
@@ -225,20 +246,24 @@ input[type=datetime-local]{width:100%;margin-top:10px;padding:13px;border-radius
 const I = {
   bottle:'<svg viewBox="0 0 24 24"><path d="M10 5c0-1.6.9-3 2-3s2 1.4 2 3"/><rect x="8" y="5" width="8" height="3" rx="1"/><path d="M8.5 8h7v10.5A3.5 3.5 0 0 1 12 22a3.5 3.5 0 0 1-3.5-3.5z"/><path d="M8.5 12.5h3M8.5 16h3"/></svg>',
   drop:'<svg viewBox="0 0 24 24"><path d="M12 2.8s6 6.4 6 11.1a6 6 0 0 1-12 0C6 9.2 12 2.8 12 2.8z"/><path d="M9.2 14.5a2.9 2.9 0 0 0 2.6 2.7"/></svg>',
-  pen:'<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  pill:'<svg viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="8" rx="4"/><path d="M12 8v8"/></svg>',
   heart:'<svg viewBox="0 0 24 24"><path d="M19.5 13.6 12 21l-7.5-7.4A5 5 0 1 1 12 7a5 5 0 1 1 7.5 6.6z"/></svg>',
   moon:'<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>',
   play:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg>',
   pause:'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>',
-  bell:'<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>'
+  bell:'<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+  chevron:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+  gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.1 12a7.1 7.1 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1l-.3-2.4H10.3L10 4.6a7 7 0 0 0-1.7 1l-2.3-1-2 3.4 2 1.5a7.1 7.1 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.3 2.4h3.4l.3-2.4a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5a7.1 7.1 0 0 0 .1-1z"/></svg>'
 };
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=I[e.dataset.i]);
+document.getElementById('gear').innerHTML=I.gear;
 
 /* ====== dati locali (nessun server) ====== */
 const KEY='poppy-data', SKEY='poppy-set', INTERVAL_H=4;
 const SEED_RAW = /*__SEED__*/[];
 
-let S = {entries:[], timer:null, sleep:null, offset:0, set:{remOn:true, nightMute:false}};
+let S = {entries:[], timer:null, sleep:null, offset:0,
+  set:{remOn:true, nightMute:false, notif:true, babyName:'Tommi', theme:'auto', feedCollapsed:false, meds:{}}};
 let tab = 'feed', sig = '';
 const $ = s => document.querySelector(s);
 const now = () => Date.now() + S.offset;
@@ -248,6 +273,7 @@ const hm = t => { const d = new Date(t); return pad(d.getHours())+':'+pad(d.getM
 const SIDE = {sx:'Sinistra', dx:'Destra', both:'Entrambi'};
 const buzz = () => navigator.vibrate && navigator.vibrate(12);
 const other = s => s === 'sx' ? 'dx' : 'sx';
+const escAttr = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 const uid = () => { try{ return [...crypto.getRandomValues(new Uint8Array(6))].map(b=>b.toString(16).padStart(2,'0')).join(''); }catch(e){ return Math.random().toString(16).slice(2,14); } };
 
 function seedIfEmpty(){
@@ -255,17 +281,25 @@ function seedIfEmpty(){
   const entries = SEED_RAW.map(e=>({...e}));
   if(entries.length){
     const maxT = Math.max(...entries.map(e=>e.end||e.t));
-    const delta = (Date.now() - 2*3600000) - maxT;   // ultima voce ~2 h fa, così l'anteprima è viva
+    const delta = (Date.now() - 2*3600000) - maxT;
     entries.forEach(e=>{ e.t+=delta; if(e.end) e.end+=delta; });
   }
   localStorage.setItem(KEY, JSON.stringify({entries, timer:null, sleep:null}));
 }
 function loadStore(){
   try{ const d=JSON.parse(localStorage.getItem(KEY)); if(d){ S.entries=d.entries||[]; S.timer=d.timer||null; S.sleep=d.sleep||null; } }catch(e){}
-  try{ const s=JSON.parse(localStorage.getItem(SKEY)); if(s) S.set={...S.set,...s}; }catch(e){}
+  try{ const s=JSON.parse(localStorage.getItem(SKEY)); if(s){ S.set={...S.set,...s}; S.set.meds=s.meds||{}; } }catch(e){}
 }
 function persist(){ localStorage.setItem(KEY, JSON.stringify({entries:S.entries, timer:S.timer, sleep:S.sleep})); }
 function persistSet(){ localStorage.setItem(SKEY, JSON.stringify(S.set)); }
+
+/* ---- impostazioni ---- */
+function applyTheme(){
+  const h=document.documentElement;
+  h.classList.toggle('t-light', S.set.theme==='light');
+  h.classList.toggle('t-dark', S.set.theme==='dark');
+}
+function applySettings(){ $('#babyname').textContent = S.set.babyName || 'Tommi'; applyTheme(); }
 
 /* ---- logica dati (porting dal server) ---- */
 function cleanEntry(e, keep){
@@ -274,6 +308,7 @@ function cleanEntry(e, keep){
   if(typ==='seno'){ out.side=e.side; out.dur=e.dur; out.session=(keep&&keep.session)||id; }
   else if(typ==='biberon'){ out.ml=e.ml; out.milk=e.milk||'materno'; }
   else if(typ==='tiralatte'){ out.ml=e.ml; out.side=e.side||'both'; }
+  else if(typ==='farmaco'){ out.name=e.name||'Farmaco'; if(e.dose) out.dose=String(e.dose).slice(0,80); }
   else { out.end=e.end; }
   if(e.note) out.note=String(e.note).slice(0,200);
   return out;
@@ -306,7 +341,7 @@ function applyUpdates(d, patches){
   d.entries=d.entries.map(e=>nw[e.id]||e);
 }
 
-/* ---- API locale: stessa firma di prima, ma opera su localStorage ---- */
+/* ---- API locale ---- */
 async function api(path, body){
   const d=S;
   try{
@@ -326,7 +361,9 @@ const refresh = () => api('state').catch(()=>{});
 const breast = () => S.entries.filter(e => e.type === 'seno');
 const sleeps = () => S.entries.filter(e => e.type === 'sonno');
 const pumps  = () => S.entries.filter(e => e.type === 'tiralatte');
+const medsE  = () => S.entries.filter(e => e.type === 'farmaco');
 const lastPump = () => { const p=pumps(); return p.length ? Math.max(...p.map(e=>e.t)) : 0; };
+const lastMed = name => { const p=medsE().filter(e=>e.name===name); return p.length ? Math.max(...p.map(e=>e.t)) : 0; };
 const segsOf = id => breast().filter(e => e.session === id).sort((a,b)=>a.t-b.t);
 function lastSession(){
   const b = breast(); if (!b.length) return null;
@@ -348,7 +385,8 @@ function sessionSec(){
   return segsOf(S.timer.session).reduce((a,e)=>a+e.dur,0) + (S.timer.start ? (now()-S.timer.start)/1000 : 0);
 }
 
-/* ---------- promemoria tiralatte ---------- */
+/* ---------- promemoria (tiralatte + farmaci) ---------- */
+function hashId(str){ let h=0; for(let i=0;i<str.length;i++){ h=(h*31+str.charCodeAt(i))|0; } return 5000 + (Math.abs(h)%900); }
 function applyNight(at){
   if(!S.set.nightMute) return at;
   const d=new Date(at), h=d.getHours();
@@ -359,35 +397,43 @@ function applyNight(at){
 function pumpDue(){ const lp=lastPump(); if(!lp) return 0; return applyNight(lp + INTERVAL_H*3600000); }
 
 const NOTIF = {
-  _t:null,
+  timers:{},
   get plugin(){ return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; },
   async ensurePerm(){
     try{
       if(this.plugin){ const p=await this.plugin.requestPermissions(); return p.display==='granted'; }
       if('Notification' in window){
         if(Notification.permission==='granted') return true;
-        if(Notification.permission!=='denied'){ return (await Notification.requestPermission())==='granted'; }
+        if(Notification.permission!=='denied') return (await Notification.requestPermission())==='granted';
       }
     }catch(e){}
     return false;
   },
-  fire(){ try{ if('Notification' in window && Notification.permission==='granted') new Notification('Tiralatte 🍼', {body:'Sono passate '+INTERVAL_H+' ore dall’ultima tirata.'}); }catch(e){} },
-  async schedule(at){
-    this.cancel();
-    if(this.plugin){
-      try{ await this.plugin.schedule({notifications:[{id:4001, title:'Tiralatte 🍼',
-        body:'Sono passate '+INTERVAL_H+' ore dall’ultima tirata.', schedule:{at:new Date(at), allowWhileIdle:true}}]}); }catch(e){}
-      return;
-    }
-    const ms = at - Date.now();              // fallback web: timer mentre l'app è aperta
-    if(ms<=0){ this.fire(); return; }
-    this._t = setTimeout(()=>this.fire(), Math.min(ms, 2**31-1));
+  web(title,body){ try{ if('Notification' in window && Notification.permission==='granted') new Notification(title,{body}); }catch(e){} },
+  _timer(id, ms, title, body){ if(this.timers[id]) clearTimeout(this.timers[id]); if(ms<=0){ this.web(title,body); return; } this.timers[id]=setTimeout(()=>this.web(title,body), Math.min(ms, 2**31-1)); },
+  async scheduleOnce(id, at, title, body){
+    if(this.plugin){ try{ await this.plugin.cancel({notifications:[{id}]}); await this.plugin.schedule({notifications:[{id, title, body, schedule:{at:new Date(at), allowWhileIdle:true}}]}); }catch(e){} return; }
+    this._timer(id, at-Date.now(), title, body);
   },
-  cancel(){ if(this._t){ clearTimeout(this._t); this._t=null; } if(this.plugin){ try{ this.plugin.cancel({notifications:[{id:4001}]}); }catch(e){} } }
+  async scheduleDaily(id, hour, minute, title, body){
+    if(this.plugin){ try{ await this.plugin.cancel({notifications:[{id}]}); await this.plugin.schedule({notifications:[{id, title, body, schedule:{on:{hour, minute}, allowWhileIdle:true, repeats:true}}]}); }catch(e){} return; }
+    const n=new Date(); n.setHours(hour,minute,0,0); if(n.getTime()<=Date.now()) n.setDate(n.getDate()+1);
+    this._timer(id, n.getTime()-Date.now(), title, body);
+  },
+  cancel(id){ if(this.timers[id]){ clearTimeout(this.timers[id]); delete this.timers[id]; } if(this.plugin){ try{ this.plugin.cancel({notifications:[{id}]}); }catch(e){} } }
 };
 function reschedule(){
-  if(S.set.remOn){ const at=pumpDue(); if(at) NOTIF.schedule(at); else NOTIF.cancel(); }
-  else NOTIF.cancel();
+  // tiralatte
+  if(S.set.notif && S.set.remOn){ const at=pumpDue(); if(at) NOTIF.scheduleOnce(4001, at, 'Tiralatte', 'Sono passate '+INTERVAL_H+' ore dall’ultima tirata.'); else NOTIF.cancel(4001); }
+  else NOTIF.cancel(4001);
+  // farmaci
+  for(const [name,m] of Object.entries(S.set.meds||{})){
+    const id=hashId(name);
+    if(S.set.notif && m && m.on){
+      if(m.mode==='daily'){ const [hh,mm]=(m.time||'09:00').split(':').map(Number); NOTIF.scheduleDaily(id, hh||0, mm||0, 'Promemoria: '+name, 'È ora di '+name+'.'); }
+      else { const last=lastMed(name)||now(); NOTIF.scheduleOnce(id, last + (m.hours||8)*3600000, 'Promemoria: '+name, 'Sono passate '+(m.hours||8)+' h da '+name+'.'); }
+    } else NOTIF.cancel(id);
+  }
 }
 
 /* ---------- formattazione ---------- */
@@ -440,6 +486,7 @@ function renderHero(){
       <button class="btn solid" style="width:100%;margin-top:10px" data-t="stop">Fine poppata</button>`;
   } else {
     const n = nextSide(), lm = lastMeal(), l = lastSession();
+    const collapsed = !!S.set.feedCollapsed;
     h.className = 'card hero';
     const btn = side => `
       <button class="side ${side}${side===n?' rec':''}" data-start="${side}">
@@ -448,12 +495,13 @@ function renderHero(){
         <span class="play">${I.play}avvia</span>
       </button>`;
     const canResume = l && now() - l.end < 45*60000;
+    const expanded = `<div class="sides">${btn('sx')}${btn('dx')}</div>${canResume ? `<button class="resume" data-t="resume" data-session="${l.id}" data-side="${l.lastSide}">${I.play}Continua la poppata delle ${hm(l.start)} (${l.lastSide.toUpperCase()})</button>` : ''}`;
+    const compact = `<button class="collapsed-start" data-start="${n}" style="background:var(--${n})">${I.play}Avvia ${SIDE[n]}</button>`;
     h.innerHTML = `
-      <div class="label">Prossima poppata</div>
+      <div class="label">Prossima poppata <button class="chev ${collapsed?'':'open'}" data-collapse>${I.chevron}</button></div>
       <div class="big">Inizia dalla <em class="c-${n}">${SIDE[n].toLowerCase()}</em></div>
       <div class="sub" id="ago">${lm ? '' : 'Nessun pasto registrato'}</div>
-      <div class="sides">${btn('sx')}${btn('dx')}</div>
-      ${canResume ? `<button class="resume" data-t="resume" data-session="${l.id}" data-side="${l.lastSide}">${I.play}Continua la poppata delle ${hm(l.start)} (${l.lastSide.toUpperCase()})</button>` : ''}`;
+      ${collapsed ? compact : expanded}`;
   }
   tick();
 }
@@ -468,7 +516,7 @@ function renderNap(){
 }
 
 function renderPump(){
-  const c = $('#pumpcard'), on = S.set.remOn;
+  const c = $('#pumpcard'), on = S.set.remOn && S.set.notif;
   c.innerHTML = `<div class="card pumpc"><span class="ic pump">${I.drop}</span>
     <div class="main">
       <span class="lbl">Ultima tirata</span>
@@ -497,11 +545,11 @@ function tick(){
   }
   const nc = $('#napclk');
   if (nc && S.sleep) nc.textContent = hDur(now()-S.sleep.start);
-  // card tiralatte
   const pa = $('#pumpago'), pn = $('#pumpnext'), lp = lastPump();
   if (pa) pa.textContent = lp ? ago(now()-lp) : 'Nessuna tirata';
   if (pn){
-    if (!S.set.remOn) pn.textContent = 'Promemoria spenti';
+    if (!S.set.notif) pn.textContent = 'Notifiche spente';
+    else if (!S.set.remOn) pn.textContent = 'Promemoria spenti';
     else if (!lp) pn.textContent = 'Promemoria ogni ' + INTERVAL_H + ' h' + (S.set.nightMute?' · silenzioso 22–7':'');
     else {
       const d = pumpDue() - now();
@@ -540,8 +588,10 @@ function feedItems(){
 }
 let ITEMS = [];
 function renderList(){
-  const items = (tab==='feed' ? feedItems() : pumps().map(e=>({kind:'pump',t:e.t,e,ids:[e.id]})))
-    .sort((a,b)=>b.t-a.t).slice(0,150);
+  const src = tab==='feed' ? feedItems()
+    : tab==='pump' ? pumps().map(e=>({kind:'pump',t:e.t,e,ids:[e.id]}))
+    : medsE().map(e=>({kind:'farmaco',t:e.t,e,ids:[e.id]}));
+  const items = src.sort((a,b)=>b.t-a.t).slice(0,150);
   ITEMS = items;
   if (!items.length){ $('#list').innerHTML = `<div class="empty">Ancora niente qui</div>`; return; }
   const groups = [];
@@ -559,7 +609,8 @@ function renderList(){
       const ml = meals.filter(i=>i.kind==='biberon').reduce((a,i)=>a+i.e.ml,0);
       const m0 = midnight(g.t), sl = sleepIn(m0, Math.min(m0+864e5, now()));
       tot = `${meals.length} pasti · ${Math.round(sec/60)}′ seno${ml?' · '+ml+' ml':''}${sl?' · '+hShort(sl)+' nanna':''}`;
-    } else tot = g.items.reduce((a,i)=>a+i.e.ml,0) + ' ml';
+    } else if (tab==='pump'){ tot = g.items.reduce((a,i)=>a+i.e.ml,0) + ' ml'; }
+    else { tot = g.items.length + (g.items.length===1?' dose':' dosi'); }
     html += `<div class="day"><span>${dayLabel(g.t)}</span><span>${tot}</span></div>`;
     html += g.items.map(rowHTML).join('');
   }
@@ -583,6 +634,10 @@ function rowHTML(it){
     ic = `<span class="ic nap">${I.moon}</span>`;
     title = 'Nanna · ' + hDur(it.e.end - it.e.t);
     sub = `${hm(it.e.t)} → ${hm(it.e.end)}`;
+  } else if (it.kind==='farmaco'){
+    ic = `<span class="ic med">${I.pill}</span>`;
+    title = it.e.name || 'Farmaco';
+    sub = it.e.dose ? it.e.dose : 'Somministrato';
   } else {
     ic = `<span class="ic pump">${I.drop}</span>`;
     title = it.e.ml + ' ml';
@@ -596,7 +651,7 @@ function rowHTML(it){
 let SH = null;
 function openSheet(kind, extra){
   SH = {kind, tm:'now', custom:'', ml: kind==='pump'?100:60, min:10, side: kind==='pump'?'both':nextSide(), milk:'materno',
-        still: !S.sleep, napMin:60, ...extra};
+        still: !S.sleep, napMin:60, name:'', dose:'', remOn:false, remMode:'daily', remTime:'09:00', remHours:8, ...extra};
   drawSheet();
   $('#scrim').classList.add('on'); $('#sheet').classList.add('on');
 }
@@ -606,6 +661,7 @@ const field = (label, inner) => `<div class="field"><span class="label">${label}
 const chips = (k, opts, cur) => `<div class="chips">${opts.map(([v,l])=>`<button data-k="${k}" data-v="${v}" class="${String(v)===String(cur)?'on':''}">${l}</button>`).join('')}</div>`;
 const seg = (k, opts, cur, extra='') => `<div class="seg">${opts.map(([v,l])=>`<button data-k="${k}" data-v="${v}" ${extra} class="${String(v)===String(cur)?'on '+v:''}">${l}</button>`).join('')}</div>`;
 const amount = (k, v, unit, sm, extra='') => `<div class="amount${sm?' sm':''}"><button data-step="${k}" data-d="-1" ${extra}>−</button><div class="val">${v}<small>${unit}</small></div><button data-step="${k}" data-d="1" ${extra}>+</button></div>`;
+const sw = (key, on) => `<button class="sw ${on?'on':''}" data-sw="${key}"><i></i></button>`;
 const dt = (f, v) => `<input type="datetime-local" data-f="${f}" value="${v}">`;
 function localInput(t){ const d=new Date(t); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+hm(t); }
 const fromInput = v => v ? new Date(v).getTime() : NaN;
@@ -618,14 +674,54 @@ function whenValue(){ if (SH.tm === 'custom') return fromInput(SH.custom) || now
 function drawSheet(){
   const s = SH, k = s.kind;
   let h = '<div class="grab"></div>';
+
+  if (k === 'settings'){
+    h += `<h2><span class="ic man">${I.gear}</span>Impostazioni</h2>`;
+    h += field('Nome del bambino', `<input data-f="babyName" class="nameinput" value="${escAttr(S.set.babyName)}">`);
+    h += `<div class="setrow"><div><div class="lab">Notifiche</div><div class="sub2">Promemoria tiralatte e farmaci</div></div>${sw('notif', S.set.notif)}</div>`;
+    h += field('Tema', seg('theme', [['auto','Auto'],['light','Chiaro'],['dark','Scuro']], S.set.theme));
+    const meds = Object.entries(S.set.meds||{}).filter(([n,m])=>m&&m.on);
+    if (meds.length){
+      h += `<div class="label" style="margin:16px 0 2px">Promemoria farmaci</div>`;
+      for (const [n,m] of meds){
+        const desc = m.mode==='daily' ? ('ogni giorno alle '+m.time) : ('ogni '+m.hours+' h');
+        h += `<div class="setrow"><div><div class="lab">${escAttr(n)}</div><div class="sub2">${desc}</div></div>${sw('med:'+n, true)}</div>`;
+      }
+    }
+    h += `<div class="label" style="margin:18px 0 2px">In arrivo (con l'accesso cloud)</div>`;
+    h += `<div class="setrow" data-soon><div><div class="lab">Sincronizza con l'altro genitore</div><div class="sub2">Codice di condivisione · login Google</div></div><span class="sub2">presto</span></div>`;
+    h += `<div class="setrow" data-soon><div><div class="lab">Spazio idee</div><div class="sub2">Suggerisci e vota i miglioramenti</div></div><span class="sub2">presto</span></div>`;
+    h += `<div class="setrow" data-soon><div><div class="lab">Supporta con una pubblicità</div><div class="sub2">Guarda un annuncio per sostenere l'app</div></div><span class="sub2">presto</span></div>`;
+    h += `<button class="save edit" data-act="closeSettings">Fatto</button>`;
+    $('#sheet').innerHTML = h; return;
+  }
+
+  if (k === 'farmaco'){
+    h += `<h2><span class="ic med">${I.pill}</span>${s.edit ? 'Modifica farmaco' : 'Farmaci / integratori'}</h2>`;
+    h += field('Nome', `<input data-f="name" class="nameinput" placeholder="Es. Vitamina D" value="${escAttr(s.name)}">`);
+    h += field('Dose (facoltativa)', `<input data-f="dose" class="nameinput" placeholder="Es. 3 gocce · 400 UI" value="${escAttr(s.dose)}">`);
+    h += s.edit ? field('Quando', dt('custom', s.custom)) : whenField('Quando');
+    h += field('Promemoria', seg('remOn', [['false','No'],['true','Sì']], s.remOn));
+    if (s.remOn){
+      h += `<div class="medrem">`;
+      h += field('Tipo', seg('remMode', [['daily','Ogni giorno'],['interval','A intervalli']], s.remMode));
+      if (s.remMode==='daily') h += field('Ora', `<input type="time" data-f="remTime" value="${s.remTime}">`);
+      else h += field('Ogni', amount('remHours', s.remHours, 'ore'));
+      h += `</div>`;
+    }
+    h += `<button class="save ${s.edit?'edit':'nap'}" data-act="saveMed">${s.edit?'Salva modifiche':'Salva'}</button>`;
+    $('#sheet').innerHTML = h; return;
+  }
+
   if (k === 'detail'){
     const it = s.item;
     const rows = it.kind==='seno'
       ? [['Inizio', hm(it.t)], ...it.segs.map(x=>[SIDE[x.side] + ' · ' + hm(x.t), clock(x.dur)+' min'])]
       : it.kind==='biberon' ? [['Ora', hm(it.t)], ['Quantità', it.e.ml+' ml'], ['Latte', it.e.milk==='formula'?'Artificiale':'Materno']]
       : it.kind==='sonno'   ? [['Addormentato', hm(it.e.t)], ['Sveglio', hm(it.e.end)], ['Durata', hDur(it.e.end-it.e.t)]]
+      : it.kind==='farmaco' ? [['Nome', it.e.name||'—'], ['Dose', it.e.dose||'—'], ['Ora', hm(it.t)]]
       :                       [['Ora', hm(it.t)], ['Quantità', it.e.ml+' ml'], ['Lato', SIDE[it.e.side]]];
-    const name = {seno:'Poppata al seno', biberon:'Biberon', sonno:'Nanna', pump:'Tiralatte'}[it.kind];
+    const name = {seno:'Poppata al seno', biberon:'Biberon', sonno:'Nanna', farmaco:'Farmaco', pump:'Tiralatte'}[it.kind];
     h += `<h2>${name}</h2>
       <div class="detail">${rows.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')}</div>
       <div class="two">
@@ -634,8 +730,9 @@ function drawSheet(){
       </div>`;
     $('#sheet').innerHTML = h; return;
   }
+
   if (k === 'editSeno'){
-    h += `<h2><span class="ic ${s.segs[0].side}">${I.pen}</span>Modifica poppata</h2>`;
+    h += `<h2><span class="ic ${s.segs[0].side}">${I.heart}</span>Modifica poppata</h2>`;
     h += field('Iniziata', dt('start', s.start));
     h += field('Lati e durata', s.segs.map((g,i) => `<div class="segrow">
         ${seg('side', [['sx','SX'],['dx','DX']], g.side, `data-i="${i}"`)}
@@ -643,6 +740,7 @@ function drawSheet(){
     h += `<button class="save edit" data-act="saveSeno">Salva modifiche</button>`;
     $('#sheet').innerHTML = h; return;
   }
+
   if (k === 'nap'){
     const editing = !!s.edit;
     h += `<h2><span class="ic nap">${I.moon}</span>${editing ? 'Modifica nanna' : 'Nanna'}</h2>`;
@@ -661,13 +759,10 @@ function drawSheet(){
     }
     $('#sheet').innerHTML = h; return;
   }
-  const meta = {bottle:['Biberon','bot','bottle'], pump:['Tiralatte','pump','drop'], manual:['Poppata a mano','sx','pen']}[k];
+
+  const meta = {bottle:['Biberon','bot','bottle'], pump:['Tiralatte','pump','drop']}[k];
   h += `<h2><span class="ic ${meta[1]}">${I[meta[2]]}</span>${s.edit ? 'Modifica ' + meta[0].toLowerCase() : meta[0]}</h2>`;
-  h += s.edit ? field('Quando', dt('custom', s.custom)) : whenField(k==='manual'?'Iniziata':'Quando');
-  if (k==='manual'){
-    h += field('Lato', seg('side', [['sx','Sinistra'],['dx','Destra']], s.side));
-    h += field('Durata', amount('min', s.min, 'min') + chips('min', [[5,'5′'],[10,'10′'],[15,'15′'],[20,'20′'],[30,'30′']], s.min));
-  }
+  h += s.edit ? field('Quando', dt('custom', s.custom)) : whenField('Quando');
   if (k==='bottle'){
     h += field('Quantità', amount('ml', s.ml, 'ml') + chips('ml', [[30,'30'],[60,'60'],[90,'90'],[120,'120'],[150,'150']], s.ml));
     h += field('Tipo di latte', seg('milk', [['materno','Materno'],['formula','Artificiale']], s.milk));
@@ -686,6 +781,10 @@ function startEdit(it){
           segs: it.segs.map(g => ({id:g.id, t:g.t, side:g.side, dur:g.dur, min:Math.max(1,Math.round(g.dur/60))}))};
   } else if (it.kind === 'sonno'){
     SH = {kind:'nap', edit:it, start:localInput(it.e.t), end:localInput(it.e.end)};
+  } else if (it.kind === 'farmaco'){
+    const cfg = S.set.meds[it.e.name] || {};
+    SH = {kind:'farmaco', edit:it, tm:'custom', custom:localInput(it.e.t), name:it.e.name, dose:it.e.dose||'',
+          remOn:!!cfg.on, remMode:cfg.mode||'daily', remTime:cfg.time||'09:00', remHours:cfg.hours||8};
   } else {
     const e = it.e;
     SH = {kind: it.kind==='pump' ? 'pump' : 'bottle', edit:it, tm:'custom', custom:localInput(e.t),
@@ -696,7 +795,24 @@ function startEdit(it){
 
 $('#sheet').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || !SH) return;
-  buzz(); syncInputs();
+  buzz();
+  if (SH.kind === 'settings'){
+    syncInputs();
+    if (b.dataset.sw !== undefined){
+      const key = b.dataset.sw;
+      if (key === 'notif'){ S.set.notif = !S.set.notif; if (S.set.notif) await NOTIF.ensurePerm(); }
+      else if (key.startsWith('med:')){ const n = key.slice(4); if (S.set.meds[n]) S.set.meds[n].on = !S.set.meds[n].on; }
+      persistSet(); reschedule(); drawSheet(); return;
+    }
+    if (b.dataset.k === 'theme'){ S.set.theme = b.dataset.v; persistSet(); applyTheme(); drawSheet(); return; }
+    if (b.closest('[data-soon]')){ toast('Arriva col prossimo aggiornamento'); return; }
+    if (b.dataset.act === 'closeSettings'){
+      S.set.babyName = (SH.babyName || 'Tommi').trim() || 'Tommi';
+      persistSet(); applySettings(); sig=''; closeSheet(); render(); return;
+    }
+    return;
+  }
+  syncInputs();
   const i = b.dataset.i;
   if (b.dataset.k){
     let v = b.dataset.v; v = v==='true' ? true : v==='false' ? false : isNaN(v) ? v : Number(v);
@@ -704,7 +820,7 @@ $('#sheet').addEventListener('click', async e => {
   } else if (b.dataset.step){
     const k = b.dataset.step, d = Number(b.dataset.d);
     if (k === 'segmin') SH.segs[i].min = Math.max(1, SH.segs[i].min + d);
-    else { const step = k==='ml' ? 10 : k==='napMin' ? 10 : 1; SH[k] = Math.max(step, SH[k] + step*d); }
+    else { const step = (k==='ml'||k==='napMin') ? 10 : 1; SH[k] = Math.max(step, SH[k] + step*d); }
   } else if (b.dataset.act) return act(b.dataset.act);
   drawSheet();
 });
@@ -734,12 +850,24 @@ async function act(a){
     const d = await api('entries', {type:'sonno', t, end: t + s.napMin*60000});
     closeSheet(); toast('Salvato', 'Annulla', () => api('delete', {ids:[d.id]})); return;
   }
+  if (a === 'saveMed'){
+    const name = (s.name || '').trim(); if (!name) return toast('Dai un nome al farmaco');
+    const t = s.edit ? fromInput(s.custom) : whenValue(); if (!t) return toast('Data non valida');
+    if (s.remOn) S.set.meds[name] = s.remMode==='daily'
+      ? {on:true, mode:'daily', time:s.remTime||'09:00'}
+      : {on:true, mode:'interval', hours:Math.max(1, s.remHours||8)};
+    else if (S.set.meds[name]) S.set.meds[name].on = false;
+    persistSet();
+    const entry = {type:'farmaco', t, name, dose:(s.dose||'').trim()||undefined};
+    if (s.edit){ const {type, ...p} = entry; await api('update', {patches:[{id:s.edit.e.id, ...p}]}); closeSheet(); toast('Modificato'); return; }
+    const d = await api('entries', entry);
+    closeSheet(); toast('Farmaco salvato', 'Annulla', () => api('delete', {ids:[d.id]})); return;
+  }
   if (a === 'save'){
     const t = s.edit ? fromInput(s.custom) : whenValue();
     if (!t) return toast('Data non valida');
     const entry = s.kind==='bottle' ? {type:'biberon', t, ml:s.ml, milk:s.milk}
-                : s.kind==='pump'   ? {type:'tiralatte', t, ml:s.ml, side:s.side}
-                :                     {type:'seno', t, dur:s.min*60, side:s.side};
+                : {type:'tiralatte', t, ml:s.ml, side:s.side};
     if (s.edit){
       const {type, ...p} = entry;
       await api('update', {patches:[{id:s.edit.e.id, ...p}]}); closeSheet(); toast('Modificato'); return;
@@ -751,9 +879,11 @@ async function act(a){
 $('#scrim').addEventListener('click', closeSheet);
 
 /* ---------- eventi ---------- */
+$('#gear').addEventListener('click', () => { buzz(); openSheet('settings', {babyName:S.set.babyName}); });
 $('#hero').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   buzz();
+  if (b.dataset.collapse !== undefined){ S.set.feedCollapsed = !S.set.feedCollapsed; persistSet(); sig=''; render(); return; }
   const wasSleeping = !!S.sleep;
   if (b.dataset.start){
     await api('timer', {action:'start', side:b.dataset.start});
@@ -776,7 +906,7 @@ $('#pumpcard').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; buzz();
   if (b.dataset.pumptog !== undefined){
     S.set.remOn = !S.set.remOn;
-    if (S.set.remOn){ const ok = await NOTIF.ensurePerm(); if (!ok) toast('Attiva le notifiche nelle impostazioni'); else toast('Promemoria attivi · ogni '+INTERVAL_H+' h'); }
+    if (S.set.remOn){ S.set.notif = true; const ok = await NOTIF.ensurePerm(); if (!ok) toast('Attiva le notifiche nelle impostazioni'); else toast('Promemoria attivi · ogni '+INTERVAL_H+' h'); }
     else toast('Promemoria disattivati');
     persistSet(); reschedule(); renderPump();
   } else if (b.dataset.nighttog !== undefined){
@@ -796,41 +926,40 @@ $('#list').addEventListener('click', e => {
   const b = e.target.closest('[data-row]'); if (!b) return;
   openSheet('detail', {item: ITEMS[+b.dataset.row], confirm:false});
 });
+$('#imp').addEventListener('click', () => $('#impf').click());
+$('#impf').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; if (!f) return; ev.target.value='';
+  try{
+    const data = JSON.parse(await f.text());
+    const arr = Array.isArray(data) ? data : (data.entries || []);
+    if (!arr.length){ toast('Nessuna voce nel file'); return; }
+    let n = 0;
+    for (const raw of arr){
+      if (!raw || !raw.type) continue;
+      const e = cleanEntry(raw, raw.id ? raw : undefined);
+      if (!S.entries.some(x => x.id === e.id)){ S.entries.push(e); n++; }
+    }
+    S.entries.sort((a,b)=>a.t-b.t); persist(); reschedule(); sig=''; render();
+    toast('Importate '+n+' voci');
+  }catch(e){ toast('File non valido'); }
+});
 $('#csv').addEventListener('click', exportCSV);
 
 function exportCSV(){
-  const sep=';', head=['tipo','data','ora','fine','lato','durata_min','ml','latte','note'];
+  const sep=';', head=['tipo','data','ora','fine','lato','durata_min','ml','latte','nome','dose','note'];
   const ds = ms => { const d=new Date(ms); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
-  const esc = v => { v=String(v??''); return /[;"\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
+  const esc = v => { v=String(v==null?'':v); return /[;"\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
   const lines=[head.join(sep)];
-  for(const e of [...S.entries].sort((a,b)=>a.t-b.t)){
+  for (const e of [...S.entries].sort((a,b)=>a.t-b.t)){
     const dur = 'dur' in e ? e.dur/60 : ('end' in e ? (e.end-e.t)/60000 : '');
     lines.push([e.type, ds(e.t), hm(e.t), 'end' in e ? hm(e.end):'', e.side||'',
-                dur===''?'':Math.round(dur*10)/10, e.ml??'', e.milk||'', e.note||''].map(esc).join(sep));
+                dur===''?'':Math.round(dur*10)/10, e.ml??'', e.milk||'', e.name||'', e.dose||'', e.note||''].map(esc).join(sep));
   }
   const blob = new Blob(['﻿'+lines.join('\n')], {type:'text/csv;charset=utf-8'});
   const url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = 'poppy.csv'; document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 1000);
 }
-
-$('#imp').addEventListener('click', ()=>$('#impf').click());
-$('#impf').addEventListener('change', async ev=>{
-  const f=ev.target.files[0]; if(!f) return; ev.target.value='';
-  try{
-    const data=JSON.parse(await f.text());
-    const arr=Array.isArray(data)?data:(data.entries||[]);
-    if(!arr.length){ toast('Nessuna voce nel file'); return; }
-    let n=0;
-    for(const raw of arr){
-      if(!raw || !raw.type) continue;
-      const e=cleanEntry(raw, raw.id?raw:undefined);
-      if(!S.entries.some(x=>x.id===e.id)){ S.entries.push(e); n++; }
-    }
-    S.entries.sort((a,b)=>a.t-b.t); persist(); reschedule(); sig=''; render();
-    toast('Importate '+n+' voci');
-  }catch(e){ toast('File non valido'); }
-});
 
 let toastT;
 function toast(msg, action, fn){
@@ -846,6 +975,7 @@ function toast(msg, action, fn){
 /* ---------- avvio ---------- */
 seedIfEmpty();
 loadStore();
+applySettings();
 reschedule();
 render();
 setInterval(tick, 1000);
