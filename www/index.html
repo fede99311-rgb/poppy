@@ -219,6 +219,7 @@ input[type=datetime-local],input[type=time]{width:100%;margin-top:10px;padding:1
 .tut .dots i{width:8px;height:8px;border-radius:50%;background:var(--line);transition:all .2s}
 .tut .dots i.on{background:var(--ink);width:22px;border-radius:5px}
 .tut .next{width:100%;border-radius:20px;padding:18px;font-size:17px;font-weight:800;background:var(--ink);color:var(--bg)}
+.code-box{font-size:30px;font-weight:800;letter-spacing:.14em;text-align:center;background:var(--bg);border-radius:14px;padding:16px;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -276,7 +277,8 @@ const KEY='poppy-data', SKEY='poppy-set', INTERVAL_H=4;
 const SEED_RAW = /*__SEED__*/[];
 
 let S = {entries:[], timer:null, sleep:null, offset:0,
-  set:{remOn:true, nightMute:false, notif:true, babyName:'Tommi', theme:'auto', feedCollapsed:false, meds:{}, tutorialSeen:false}};
+  set:{remOn:true, nightMute:false, notif:true, babyName:'Tommi', theme:'auto', feedCollapsed:false, meds:{}, tutorialSeen:false, sync:null}};
+let SYNC = {on:false, babyId:null, code:null, applying:false, last:{}};
 let tab = 'feed', sig = '';
 const $ = s => document.querySelector(s);
 const now = () => Date.now() + S.offset;
@@ -363,7 +365,7 @@ async function api(path, body){
     else if(path==='delete'){ const ids=new Set(body.ids||[]); d.entries=d.entries.filter(e=>!ids.has(e.id)); }
     else if(path==='timer'){ timerAction(d, body); }
     else if(path==='sleep'){ sleepAction(d, body); }
-    if(path!=='state'){ d.entries.sort((a,b)=>a.t-b.t); persist(); reschedule(); }
+    if(path!=='state'){ d.entries.sort((a,b)=>a.t-b.t); persist(); reschedule(); mirror(); }
     render();
     return {entries:d.entries, timer:d.timer, sleep:d.sleep, now:now_ms(), id:d._id};
   }catch(e){ toast('Errore: '+e.message); throw e; }
@@ -448,6 +450,40 @@ function reschedule(){
     } else NOTIF.cancel(id);
   }
 }
+
+/* ---------- sincronizzazione (Firebase) ---------- */
+const clean = o => JSON.parse(JSON.stringify(o));
+function mirror(){
+  if (!SYNC.on || SYNC.applying || !window.PoppySync) return;
+  const cur = {}; S.entries.forEach(e => cur[e.id] = e);
+  for (const id in cur){ if (JSON.stringify(cur[id]) !== JSON.stringify(SYNC.last[id])) window.PoppySync.upsertEntry(SYNC.babyId, clean(cur[id])); }
+  for (const id in SYNC.last){ if (!cur[id]) window.PoppySync.deleteEntry(SYNC.babyId, id); }
+  SYNC.last = cur;
+  window.PoppySync.updateBaby(SYNC.babyId, clean({timer:S.timer||null, sleep:S.sleep||null, name:S.set.babyName}));
+}
+window.applyRemoteEntries = (arr) => {
+  SYNC.applying = true;
+  S.entries = (arr||[]).slice().sort((a,b)=>a.t-b.t);
+  SYNC.last = {}; S.entries.forEach(e => SYNC.last[e.id] = e);
+  persist(); sig=''; render(); reschedule(); SYNC.applying = false;
+};
+window.applyRemoteBaby = (b) => {
+  if (!b) return;
+  SYNC.applying = true;
+  S.timer = b.timer || null; S.sleep = b.sleep || null;
+  persist(); sig=''; render(); SYNC.applying = false;
+};
+function startListen(){ if (window.PoppySync && SYNC.babyId) window.PoppySync.listen(SYNC.babyId, window.applyRemoteEntries, window.applyRemoteBaby); }
+async function syncReconnect(){
+  try{
+    if (window.PoppySync && window.PoppySync.ready && S.set.sync && S.set.sync.babyId){
+      await window.PoppySync.signInAnon();
+      SYNC.on = true; SYNC.babyId = S.set.sync.babyId; SYNC.code = S.set.sync.code;
+      startListen();
+    }
+  }catch(e){}
+}
+window.addEventListener('poppysync-ready', syncReconnect);
 
 /* ---------- formattazione ---------- */
 function hDur(ms){ const m=Math.max(0,Math.round(ms/60000)); if(m<60) return m+' min'; return Math.floor(m/60)+' h'+(m%60?' '+pad(m%60):''); }
@@ -702,11 +738,30 @@ function drawSheet(){
         h += `<div class="setrow"><div><div class="lab">${escAttr(n)}</div><div class="sub2">${desc}</div></div>${sw('med:'+n, true)}</div>`;
       }
     }
-    h += `<div class="label" style="margin:18px 0 2px">In arrivo (con l'accesso cloud)</div>`;
-    h += `<div class="setrow" data-soon><div><div class="lab">Sincronizza con l'altro genitore</div><div class="sub2">Codice di condivisione · login Google</div></div><span class="sub2">presto</span></div>`;
+    h += `<div class="label" style="margin:18px 0 2px">Sincronizzazione</div>`;
+    h += `<button class="setrow" data-act="sync" style="width:100%;text-align:left;background:none"><div><div class="lab">Sincronizza con l'altro genitore</div><div class="sub2">${SYNC.on ? 'Collegato · codice '+SYNC.code : 'Stesso bambino su due telefoni'}</div></div><span class="sub2">${SYNC.on?'✓':'›'}</span></button>`;
+    h += `<div class="label" style="margin:18px 0 2px">In arrivo</div>`;
     h += `<div class="setrow" data-soon><div><div class="lab">Spazio idee</div><div class="sub2">Suggerisci e vota i miglioramenti</div></div><span class="sub2">presto</span></div>`;
     h += `<div class="setrow" data-soon><div><div class="lab">Supporta con una pubblicità</div><div class="sub2">Guarda un annuncio per sostenere l'app</div></div><span class="sub2">presto</span></div>`;
     h += `<button class="save edit" data-act="closeSettings">Fatto</button>`;
+    $('#sheet').innerHTML = h; return;
+  }
+
+  if (k === 'sync'){
+    h += `<h2><span class="ic pump">${I.drop}</span>Sincronizza</h2>`;
+    if (!window.PoppySync || !window.PoppySync.ready){
+      h += `<div class="hint">La sincronizzazione richiede una connessione a internet. Riprova quando sei online.</div>`;
+      h += `<button class="save edit" data-act="closeSettings">Chiudi</button>`;
+    } else if (SYNC.on){
+      h += `<div class="field"><span class="label">Codice di condivisione</span><div class="code-box">${SYNC.code||'—'}</div></div>`;
+      h += `<div class="hint">Condividi questo codice con l'altro genitore: dalla sua app, Impostazioni → Sincronizza → "Inserisci codice".</div>`;
+      h += `<button class="save del" data-act="syncUnlink">Scollega questo telefono</button>`;
+    } else {
+      h += `<div class="hint">Collega due telefoni allo stesso bambino: le voci restano sincronizzate. Non serve alcun account.</div>`;
+      h += `<button class="save pump" data-act="syncCreate">Crea un codice (sono il primo)</button>`;
+      h += `<div class="field" style="margin-top:18px"><span class="label">Oppure inserisci un codice</span><input data-f="joinCode" class="nameinput" placeholder="ES. AB12CD34" autocapitalize="characters" style="text-transform:uppercase"></div>`;
+      h += `<button class="save edit" data-act="syncJoin">Collega con il codice</button>`;
+    }
     $('#sheet').innerHTML = h; return;
   }
 
@@ -820,6 +875,7 @@ $('#sheet').addEventListener('click', async e => {
     }
     if (b.dataset.k === 'theme'){ S.set.theme = b.dataset.v; persistSet(); applyTheme(); drawSheet(); return; }
     if (b.dataset.act === 'tutorial'){ closeSheet(); showTutorial(); return; }
+    if (b.dataset.act === 'sync'){ openSheet('sync'); return; }
     if (b.closest('[data-soon]')){ toast('Arriva col prossimo aggiornamento'); return; }
     if (b.dataset.act === 'closeSettings'){
       S.set.babyName = (SH.babyName || 'Tommi').trim() || 'Tommi';
@@ -842,6 +898,33 @@ $('#sheet').addEventListener('click', async e => {
 
 async function act(a){
   const s = SH;
+  if (a === 'syncCreate'){
+    toast('Collego…');
+    try{
+      await window.PoppySync.signInAnon();
+      const r = await window.PoppySync.createBaby(S.set.babyName, S.entries, S.timer, S.sleep);
+      SYNC.on=true; SYNC.babyId=r.babyId; SYNC.code=r.code; SYNC.last={}; S.entries.forEach(e=>SYNC.last[e.id]=e);
+      S.set.sync={babyId:r.babyId, code:r.code}; persistSet(); startListen();
+      drawSheet(); toast('Creato! Codice '+r.code);
+    }catch(e){ toast('Errore: '+(e.message||e)); }
+    return;
+  }
+  if (a === 'syncJoin'){
+    const code=(s.joinCode||'').trim().toUpperCase(); if(!code) return toast('Inserisci un codice');
+    toast('Collego…');
+    try{
+      await window.PoppySync.signInAnon();
+      const babyId = await window.PoppySync.joinBaby(code);
+      SYNC.on=true; SYNC.babyId=babyId; SYNC.code=code; S.set.sync={babyId, code}; persistSet(); startListen();
+      drawSheet(); toast('Collegato!');
+    }catch(e){ toast('Codice non valido'); }
+    return;
+  }
+  if (a === 'syncUnlink'){
+    if (window.PoppySync) window.PoppySync.stop();
+    SYNC.on=false; SYNC.babyId=null; SYNC.code=null; S.set.sync=null; persistSet(); drawSheet(); toast('Scollegato');
+    return;
+  }
   if (a === 'del'){
     if (!s.confirm){ s.confirm = true; drawSheet(); return; }
     await api('delete', {ids: s.item.ids}); closeSheet(); toast('Eliminato'); return;
@@ -1033,8 +1116,68 @@ applySettings();
 reschedule();
 render();
 if (!S.set.tutorialSeen) showTutorial();
+syncReconnect();
 setInterval(tick, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ render(); reschedule(); } });
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, doc, collection, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, writeBatch, arrayUnion } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const cfg = {
+  apiKey: "AIzaSyDlGm_vNf2xtBiaMt50zWsTw4XrTgxs6II",
+  authDomain: "poppy-c71a1.firebaseapp.com",
+  projectId: "poppy-c71a1",
+  storageBucket: "poppy-c71a1.firebasestorage.app",
+  messagingSenderId: "110814976797",
+  appId: "1:110814976797:web:623b42c5351fbdfcdadff4"
+};
+const clean = o => JSON.parse(JSON.stringify(o));
+function genCode(){ const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<8;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
+
+let db, auth, uid = null;
+const PS = {
+  ready:false, _ue:null, _ub:null,
+  async signInAnon(){ const c = await signInAnonymously(auth); uid = c.user.uid; return uid; },
+  async createBaby(name, entries, timer, sleep){
+    const ref = doc(collection(db,'babies'));
+    const code = genCode();
+    await setDoc(ref, clean({ name:name||'Tommi', createdAt:Date.now(), inviteCode:code, members:[uid], timer:timer||null, sleep:sleep||null }));
+    await setDoc(doc(db,'invites',code), { createdBy:uid, babyId:ref.id });
+    const es = entries||[];
+    for (let i=0;i<es.length;i+=400){
+      const batch = writeBatch(db);
+      es.slice(i,i+400).forEach(e => batch.set(doc(db,'babies',ref.id,'entries',e.id), clean(e)));
+      await batch.commit();
+    }
+    return { code, babyId: ref.id };
+  },
+  async joinBaby(code){
+    const inv = await getDoc(doc(db,'invites',code));
+    if (!inv.exists()) throw new Error('codice non valido');
+    const babyId = inv.data().babyId;
+    await updateDoc(doc(db,'babies',babyId), { joinCode:code, members: arrayUnion(uid) });
+    return babyId;
+  },
+  listen(babyId, onEntries, onBaby){
+    this.stop();
+    this._ue = onSnapshot(collection(db,'babies',babyId,'entries'), snap => { const arr=[]; snap.forEach(d=>arr.push(d.data())); onEntries(arr); });
+    this._ub = onSnapshot(doc(db,'babies',babyId), d => onBaby(d.exists()?d.data():null));
+  },
+  stop(){ if(this._ue){this._ue();this._ue=null;} if(this._ub){this._ub();this._ub=null;} },
+  upsertEntry(babyId, e){ return setDoc(doc(db,'babies',babyId,'entries',e.id), clean(e)); },
+  deleteEntry(babyId, id){ return deleteDoc(doc(db,'babies',babyId,'entries',id)); },
+  updateBaby(babyId, patch){ return updateDoc(doc(db,'babies',babyId), clean(patch)); }
+};
+try{
+  const app = initializeApp(cfg);
+  auth = getAuth(app); db = getFirestore(app);
+  PS.ready = true;
+}catch(e){ PS.ready = false; }
+window.PoppySync = PS;
+window.dispatchEvent(new Event('poppysync-ready'));
 </script>
 </body>
 </html>
