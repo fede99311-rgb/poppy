@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">Poppy</string>
-    <string name="title_activity_main">Poppy</string>
-    <string name="package_name">com.venturini.poppy</string>
-    <string name="custom_url_scheme">com.venturini.poppy</string>
-</resources>
