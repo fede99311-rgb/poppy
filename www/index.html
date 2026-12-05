@@ -235,7 +235,7 @@ input[type=datetime-local],input[type=time]{width:100%;margin-top:10px;padding:1
   <button data-tab="med">Farmaci</button>
 </nav>
 <section id="list"></section>
-<div class="foot"><button id="imp">Importa dati</button> · <button id="csv">Esporta CSV</button>
+<div class="foot"><button id="imp">Importa</button> · <button id="expjson">Esporta JSON</button> · <button id="csv">Esporta CSV</button>
 <input type="file" id="impf" accept="application/json,.json" hidden></div>
 
 <div class="scrim" id="scrim"></div>
@@ -944,6 +944,15 @@ $('#impf').addEventListener('change', async ev => {
   }catch(e){ toast('File non valido'); }
 });
 $('#csv').addEventListener('click', exportCSV);
+$('#expjson').addEventListener('click', exportJSON);
+
+function exportJSON(){
+  const data = JSON.stringify({entries:S.entries, timer:S.timer, sleep:S.sleep}, null, 1);
+  const blob = new Blob([data], {type:'application/json'});
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = 'poppy.json'; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 1000);
+}
 
 function exportCSV(){
   const sep=';', head=['tipo','data','ora','fine','lato','durata_min','ml','latte','nome','dose','note'];
