@@ -512,7 +512,7 @@ async function syncReconnect(){
 window.addEventListener('poppysync-ready', syncReconnect);
 
 /* ---------- spazio idee + supporto ---------- */
-const AD_REWARD_ID = 'ca-app-pub-3940256099942544/5224354917'; // test rewarded (sostituire con AdMob reale)
+const AD_REWARD_ID = 'ca-app-pub-7987496381410095/4175163588'; // Poppy Supporto Rewarded
 window.IDEAS = [];
 async function openIdeas(){
   openSheet('ideas');
@@ -522,13 +522,16 @@ async function openIdeas(){
     window.PoppySync.listenIdeas(list => { window.IDEAS = (list||[]).sort((a,b)=>(b.votes||0)-(a.votes||0)); if (SH && SH.kind==='ideas') drawSheet(); });
   }catch(e){}
 }
+let _admobInit = false;
 async function showSupportAd(){
+  const AdMob = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob;
+  if (!AdMob){ toast('Gli annunci sono disponibili nell’app installata.'); return; }
   try{
-    const AdMob = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob;
-    if (!AdMob){ toast('Grazie! Gli annunci arriveranno in un aggiornamento.'); return; }
+    toast('Carico l’annuncio…');
+    if (!_admobInit){ await AdMob.initialize({}); _admobInit = true; }
     await AdMob.prepareRewardVideoAd({ adId: AD_REWARD_ID });
     await AdMob.showRewardVideoAd();
-    toast('Grazie per il supporto!');
+    toast('Grazie per il supporto! 💛');
   }catch(e){ toast('Annuncio non disponibile ora'); }
 }
 
