@@ -809,7 +809,14 @@ function drawSheet(){
       h += `<div class="hint">Condividi questo codice con l'altro genitore: dalla sua app, Impostazioni → Sincronizza → "Inserisci codice".</div>`;
       h += `<button class="save del" data-act="syncUnlink">Scollega questo telefono</button>`;
     } else {
-      h += `<div class="hint">Collega due telefoni allo stesso bambino: le voci restano sincronizzate. Non serve alcun account.</div>`;
+      h += `<div class="hint">Collega due telefoni allo stesso bambino: le voci restano sincronizzate.</div>`;
+      const hasGoogle = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseAuthentication;
+      const gOn = window.PoppySync.isGoogle && window.PoppySync.isGoogle();
+      if (hasGoogle){
+        h += gOn
+          ? `<div class="setrow"><div><div class="lab">Accesso Google attivo</div><div class="sub2">Il collegamento è legato al tuo account</div></div><span class="sub2">✓</span></div>`
+          : `<button class="save edit" data-act="syncGoogle">Accedi con Google (consigliato)</button><div class="hint" style="margin:8px 0 16px">Facoltativo: lega il collegamento al tuo account Google (sopravvive a reinstallazioni).</div>`;
+      }
       h += `<button class="save pump" data-act="syncCreate">Crea un codice (sono il primo)</button>`;
       h += `<div class="field" style="margin-top:18px"><span class="label">Oppure inserisci un codice</span><input data-f="joinCode" class="nameinput" placeholder="ES. AB12CD34" autocapitalize="characters" style="text-transform:uppercase"></div>`;
       h += `<button class="save edit" data-act="syncJoin">Collega con il codice</button>`;
@@ -997,6 +1004,12 @@ async function act(a){
   if (a === 'syncUnlink'){
     if (window.PoppySync) window.PoppySync.stop();
     SYNC.on=false; SYNC.babyId=null; SYNC.code=null; S.set.sync=null; persistSet(); drawSheet(); toast('Scollegato');
+    return;
+  }
+  if (a === 'syncGoogle'){
+    toast('Accesso Google…');
+    try{ await window.PoppySync.signInGoogle(); drawSheet(); toast('Accesso Google effettuato'); }
+    catch(e){ toast('Accesso annullato'); }
     return;
   }
   if (a === 'ideaAdd'){
@@ -1203,7 +1216,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden){ ren
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithCredential } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, collection, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, writeBatch, arrayUnion, arrayRemove, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const cfg = {
@@ -1221,6 +1234,17 @@ let db, auth, uid = null;
 const PS = {
   ready:false, _ue:null, _ub:null,
   async signInAnon(){ const c = await signInAnonymously(auth); uid = c.user.uid; return uid; },
+  async signInGoogle(){
+    const FA = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseAuthentication;
+    if (!FA) throw new Error('Google non disponibile');
+    const res = await FA.signInWithGoogle();
+    const idToken = res && res.credential && res.credential.idToken;
+    if (!idToken) throw new Error('token mancante');
+    const uc = await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+    uid = uc.user.uid;
+    return uid;
+  },
+  isGoogle(){ return !!(auth && auth.currentUser && !auth.currentUser.isAnonymous); },
   async createBaby(name, entries, timer, sleep){
     const ref = doc(collection(db,'babies'));
     const code = genCode();

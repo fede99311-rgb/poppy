@@ -6,6 +6,12 @@
     "LocalNotifications": {
       "smallIcon": "ic_stat_icon",
       "iconColor": "#9a7fdc"
+    },
+    "FirebaseAuthentication": {
+      "skipNativeAuth": false,
+      "providers": [
+        "google.com"
+      ]
     }
   }
 }
