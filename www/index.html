@@ -511,6 +511,27 @@ async function syncReconnect(){
 }
 window.addEventListener('poppysync-ready', syncReconnect);
 
+/* ---------- spazio idee + supporto ---------- */
+const AD_REWARD_ID = 'ca-app-pub-3940256099942544/5224354917'; // test rewarded (sostituire con AdMob reale)
+window.IDEAS = [];
+async function openIdeas(){
+  openSheet('ideas');
+  if (!window.PoppySync || !window.PoppySync.ready) return;
+  try{
+    await window.PoppySync.signInIfNeeded();
+    window.PoppySync.listenIdeas(list => { window.IDEAS = (list||[]).sort((a,b)=>(b.votes||0)-(a.votes||0)); if (SH && SH.kind==='ideas') drawSheet(); });
+  }catch(e){}
+}
+async function showSupportAd(){
+  try{
+    const AdMob = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob;
+    if (!AdMob){ toast('Grazie! Gli annunci arriveranno in un aggiornamento.'); return; }
+    await AdMob.prepareRewardVideoAd({ adId: AD_REWARD_ID });
+    await AdMob.showRewardVideoAd();
+    toast('Grazie per il supporto!');
+  }catch(e){ toast('Annuncio non disponibile ora'); }
+}
+
 /* ---------- formattazione ---------- */
 function hDur(ms){ const m=Math.max(0,Math.round(ms/60000)); if(m<60) return m+' min'; return Math.floor(m/60)+' h'+(m%60?' '+pad(m%60):''); }
 const hShort = ms => { const m=Math.round(ms/60000); return m<60 ? m+'′' : Math.floor(m/60)+'h'+(m%60?pad(m%60):''); };
@@ -730,7 +751,7 @@ function openSheet(kind, extra){
   drawSheet();
   $('#scrim').classList.add('on'); $('#sheet').classList.add('on');
 }
-function closeSheet(){ $('#scrim').classList.remove('on'); $('#sheet').classList.remove('on'); SH = null; }
+function closeSheet(){ $('#scrim').classList.remove('on'); $('#sheet').classList.remove('on'); SH = null; if (window.PoppySync && window.PoppySync.stopIdeas) window.PoppySync.stopIdeas(); }
 
 const field = (label, inner) => `<div class="field"><span class="label">${label}</span>${inner}</div>`;
 const chips = (k, opts, cur) => `<div class="chips">${opts.map(([v,l])=>`<button data-k="${k}" data-v="${v}" class="${String(v)===String(cur)?'on':''}">${l}</button>`).join('')}</div>`;
@@ -768,9 +789,9 @@ function drawSheet(){
     }
     h += `<div class="label" style="margin:18px 0 2px">Sincronizzazione</div>`;
     h += `<button class="setrow" data-act="sync" style="width:100%;text-align:left;background:none"><div><div class="lab">Sincronizza con l'altro genitore</div><div class="sub2">${SYNC.on ? 'Collegato · codice '+SYNC.code : 'Stesso bambino su due telefoni'}</div></div><span class="sub2">${SYNC.on?'✓':'›'}</span></button>`;
-    h += `<div class="label" style="margin:18px 0 2px">In arrivo</div>`;
-    h += `<div class="setrow" data-soon><div><div class="lab">Spazio idee</div><div class="sub2">Suggerisci e vota i miglioramenti</div></div><span class="sub2">presto</span></div>`;
-    h += `<div class="setrow" data-soon><div><div class="lab">Supporta con una pubblicità</div><div class="sub2">Guarda un annuncio per sostenere l'app</div></div><span class="sub2">presto</span></div>`;
+    h += `<div class="label" style="margin:18px 0 2px">Community</div>`;
+    h += `<button class="setrow" data-act="ideas" style="width:100%;text-align:left;background:none"><div><div class="lab">Spazio idee</div><div class="sub2">Suggerisci e vota i miglioramenti</div></div><span class="sub2">›</span></button>`;
+    h += `<button class="setrow" data-act="supportAd" style="width:100%;text-align:left;background:none"><div><div class="lab">Supporta con una pubblicità</div><div class="sub2">Guarda un annuncio per sostenere l'app</div></div><span class="sub2">›</span></button>`;
     h += `<button class="save edit" data-act="closeSettings">Fatto</button>`;
     $('#sheet').innerHTML = h; return;
   }
@@ -790,6 +811,24 @@ function drawSheet(){
       h += `<div class="field" style="margin-top:18px"><span class="label">Oppure inserisci un codice</span><input data-f="joinCode" class="nameinput" placeholder="ES. AB12CD34" autocapitalize="characters" style="text-transform:uppercase"></div>`;
       h += `<button class="save edit" data-act="syncJoin">Collega con il codice</button>`;
     }
+    $('#sheet').innerHTML = h; return;
+  }
+
+  if (k === 'ideas'){
+    h += `<h2><span class="ic sx">${I.heart}</span>Spazio idee</h2>`;
+    if (!window.PoppySync || !window.PoppySync.ready){
+      h += `<div class="hint">Richiede una connessione a internet.</div><button class="save edit" data-act="closeSettings">Chiudi</button>`;
+      $('#sheet').innerHTML = h; return;
+    }
+    h += `<div class="field"><input data-f="ideaText" class="nameinput" placeholder="Proponi un miglioramento…" maxlength="200" value="${escAttr(s.ideaText||'')}"></div>`;
+    h += `<button class="save sx" data-act="ideaAdd" style="background:var(--sx)">Proponi</button>`;
+    h += `<div class="hint" style="margin:14px 0 6px">Tocca il cuore per votare. Le idee più votate verranno implementate.</div>`;
+    const mine = window.PoppySync.myUid && window.PoppySync.myUid();
+    const list = window.IDEAS || [];
+    h += list.length ? list.map(it => {
+      const voted = it.voters && mine && it.voters.includes(mine);
+      return `<button class="row" data-idea="${it.id}" data-voted="${voted?1:0}" style="margin-top:8px"><span class="ic ${voted?'sx':'man'}">${I.heart}</span><div class="main"><b>${escAttr(it.text)}</b></div><time>${it.votes||0}</time></button>`;
+    }).join('') : `<div class="empty">Ancora nessuna idea. Scrivi la prima!</div>`;
     $('#sheet').innerHTML = h; return;
   }
 
@@ -905,6 +944,8 @@ $('#sheet').addEventListener('click', async e => {
     if (b.dataset.k === 'alarmMode'){ S.set.alarmMode = b.dataset.v; persistSet(); reschedule(); drawSheet(); return; }
     if (b.dataset.act === 'tutorial'){ closeSheet(); showTutorial(); return; }
     if (b.dataset.act === 'sync'){ openSheet('sync'); return; }
+    if (b.dataset.act === 'ideas'){ openIdeas(); return; }
+    if (b.dataset.act === 'supportAd'){ showSupportAd(); return; }
     if (b.closest('[data-soon]')){ toast('Arriva col prossimo aggiornamento'); return; }
     if (b.dataset.act === 'closeSettings'){
       S.set.babyName = (SH.babyName || 'Tommi').trim() || 'Tommi';
@@ -913,6 +954,7 @@ $('#sheet').addEventListener('click', async e => {
     return;
   }
   syncInputs();
+  if (b.dataset.idea){ const voted = b.dataset.voted==='1'; if (window.PoppySync) window.PoppySync.voteIdea(b.dataset.idea, !voted); return; }
   const i = b.dataset.i;
   if (b.dataset.k){
     let v = b.dataset.v; v = v==='true' ? true : v==='false' ? false : isNaN(v) ? v : Number(v);
@@ -952,6 +994,11 @@ async function act(a){
   if (a === 'syncUnlink'){
     if (window.PoppySync) window.PoppySync.stop();
     SYNC.on=false; SYNC.babyId=null; SYNC.code=null; S.set.sync=null; persistSet(); drawSheet(); toast('Scollegato');
+    return;
+  }
+  if (a === 'ideaAdd'){
+    const t=(s.ideaText||'').trim(); if(!t) return toast('Scrivi un\'idea');
+    try{ await window.PoppySync.addIdea(t); SH.ideaText=''; drawSheet(); toast('Idea inviata!'); }catch(e){ toast('Errore'); }
     return;
   }
   if (a === 'del'){
@@ -1154,7 +1201,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden){ ren
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, collection, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, writeBatch, arrayUnion } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, doc, collection, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, writeBatch, arrayUnion, arrayRemove, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const cfg = {
   apiKey: "AIzaSyDlGm_vNf2xtBiaMt50zWsTw4XrTgxs6II",
@@ -1199,7 +1246,13 @@ const PS = {
   stop(){ if(this._ue){this._ue();this._ue=null;} if(this._ub){this._ub();this._ub=null;} },
   upsertEntry(babyId, e){ return setDoc(doc(db,'babies',babyId,'entries',e.id), clean(e)); },
   deleteEntry(babyId, id){ return deleteDoc(doc(db,'babies',babyId,'entries',id)); },
-  updateBaby(babyId, patch){ return updateDoc(doc(db,'babies',babyId), clean(patch)); }
+  updateBaby(babyId, patch){ return updateDoc(doc(db,'babies',babyId), clean(patch)); },
+  myUid(){ return uid; },
+  async signInIfNeeded(){ if(!uid) await this.signInAnon(); return uid; },
+  listenIdeas(cb){ if(this._ui) this._ui(); this._ui = onSnapshot(collection(db,'ideas'), snap => { const a=[]; snap.forEach(d=>a.push({id:d.id, ...d.data()})); cb(a); }); },
+  stopIdeas(){ if(this._ui){ this._ui(); this._ui=null; } },
+  async addIdea(text){ await this.signInIfNeeded(); const ref=doc(collection(db,'ideas')); await setDoc(ref, { text:String(text).slice(0,200), createdBy:uid, votes:1, voters:[uid], createdAt:Date.now() }); },
+  async voteIdea(id, add){ await this.signInIfNeeded(); await updateDoc(doc(db,'ideas',id), add ? { voters:arrayUnion(uid), votes:increment(1) } : { voters:arrayRemove(uid), votes:increment(-1) }); }
 };
 try{
   const app = initializeApp(cfg);
