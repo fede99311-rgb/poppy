@@ -295,7 +295,7 @@ const SEED_RAW = /*__SEED__*/[];
 
 let S = {entries:[], timer:null, sleep:null, offset:0,
   set:{remOn:true, nightMute:false, notif:true, alarmMode:'notifica', babyName:'Tommi', theme:'auto', feedCollapsed:false, meds:{}, tutorialSeen:false, sync:null,
-       pumpHours:4, quick:['bottle','pump','nap','farmaco'], customTypes:[], alarmSound:'poppy_mel_carillon', alarmFeedback:'both'}};
+       pumpHours:4, quick:['bottle','pump','nap','farmaco'], customTypes:[], alarmSound:'poppy_mel_carillon', alarmFeedback:'both', alarmVolume:80}};
 const MELODIES = [['poppy_mel_carillon','Carillon'],['poppy_mel_marimba','Marimba'],['poppy_mel_arpa','Arpa'],['poppy_alarm','Allarme (forte)']];
 const pumpH = () => Math.max(1, (S.set && +S.set.pumpHours) || 4);
 /* ---- dati personalizzati ---- */
@@ -503,7 +503,7 @@ function reschedule(){
   if (S.set.notif && S.set.remOn){
     const at = pumpDue();
     if (at){
-      if (native) pa.schedule({id:4001, at, title:'Tiralatte', body:'È ora del tiralatte — sono passate '+H+' ore.', sound:S.set.alarmSound, feedback:S.set.alarmFeedback}).catch(()=>{});
+      if (native) pa.schedule({id:4001, at, title:'Tiralatte', body:'È ora del tiralatte — sono passate '+H+' ore.', sound:S.set.alarmSound, feedback:S.set.alarmFeedback, volume:S.set.alarmVolume}).catch(()=>{});
       else if (alarm) NOTIF.scheduleBurst(4001, PUMP_BURST, ALARM_GAP, at, 'Tiralatte', 'È ora del tiralatte — sono passate '+H+' ore.', ch);
       else NOTIF.scheduleOnce(4001, at, 'Tiralatte', 'Sono passate '+H+' ore dall’ultima tirata.', ch);
     }
@@ -518,7 +518,7 @@ function reschedule(){
       const daily = m.mode==='daily';
       const at = daily ? nextDailyMs(m.time||'09:00') : (lastMed(name)||now()) + (m.hours||8)*3600000;
       const body = daily ? ('È ora di '+name+'.') : ('Sono passate '+(m.hours||8)+' h da '+name+'.');
-      if (native) pa.schedule({id, at, title:'Promemoria: '+name, body, sound:S.set.alarmSound, feedback:S.set.alarmFeedback}).catch(()=>{});
+      if (native) pa.schedule({id, at, title:'Promemoria: '+name, body, sound:S.set.alarmSound, feedback:S.set.alarmFeedback, volume:S.set.alarmVolume}).catch(()=>{});
       else if (daily){ const [hh,mm]=(m.time||'09:00').split(':').map(Number); NOTIF.scheduleDaily(id, hh||0, mm||0, 'Promemoria: '+name, body, ch); }
       else if (alarm) NOTIF.scheduleBurst(id, MED_BURST, ALARM_GAP, at, 'Promemoria: '+name, body, ch);
       else NOTIF.scheduleOnce(id, at, 'Promemoria: '+name, body, ch);
@@ -893,6 +893,7 @@ function drawSheet(){
     if (S.set.alarmMode==='sveglia'){
       h += field('Melodia (tocca per ascoltare)', chips('alarmSound', MELODIES, S.set.alarmSound));
       h += field('Feedback', seg('alarmFeedback', [['both','Suono + vibr.'],['sound','Solo suono'],['vibe','Solo vibr.']], S.set.alarmFeedback));
+      if (S.set.alarmFeedback!=='vibe') h += field('Volume sveglia', amount('alarmVolume', S.set.alarmVolume, '%'));
       h += `<button class="save edit" style="margin:-8px 0 20px" data-act="testAlarm">Prova la sveglia (tra 10 s)</button>`;
     }
     h += field('Promemoria tiralatte · ogni', amount('pumpHours', pumpH(), pumpH()===1?'ora':'ore'));
@@ -1101,9 +1102,10 @@ $('#sheet').addEventListener('click', async e => {
     }
     if (b.dataset.k === 'theme'){ S.set.theme = b.dataset.v; persistSet(); applyTheme(); drawSheet(); return; }
     if (b.dataset.k === 'alarmMode'){ S.set.alarmMode = b.dataset.v; persistSet(); reschedule(); drawSheet(); return; }
-    if (b.dataset.k === 'alarmSound'){ S.set.alarmSound = b.dataset.v; persistSet(); reschedule(); const pa=PALARM(); if(pa && pa.preview) pa.preview({sound:b.dataset.v}).catch(()=>{}); else toast('Anteprima disponibile nell\'app'); drawSheet(); return; }
+    if (b.dataset.k === 'alarmSound'){ S.set.alarmSound = b.dataset.v; persistSet(); reschedule(); const pa=PALARM(); if(pa && pa.preview) pa.preview({sound:b.dataset.v, volume:S.set.alarmVolume}).catch(()=>{}); else toast('Anteprima disponibile nell\'app'); drawSheet(); return; }
     if (b.dataset.k === 'alarmFeedback'){ S.set.alarmFeedback = b.dataset.v; persistSet(); reschedule(); drawSheet(); return; }
     if (b.dataset.step === 'pumpHours'){ const d=Number(b.dataset.d); S.set.pumpHours=Math.min(12,Math.max(1,pumpH()+d)); persistSet(); reschedule(); drawSheet(); return; }
+    if (b.dataset.step === 'alarmVolume'){ const d=Number(b.dataset.d); S.set.alarmVolume=Math.min(100,Math.max(0,(S.set.alarmVolume||80)+d*10)); persistSet(); const pa=PALARM(); if(pa && pa.preview) pa.preview({sound:S.set.alarmSound, volume:S.set.alarmVolume}).catch(()=>{}); drawSheet(); return; }
     if (b.dataset.qtog){ const key=b.dataset.qtog; let q=quickKeys(); q = q.includes(key) ? q.filter(x=>x!==key) : [...q,key]; S.set.quick=q; persistSet(); sig=''; drawSheet(); return; }
     if (b.dataset.qmove){ const key=b.dataset.qmove, dir=Number(b.dataset.dir); let q=quickKeys(); const i=q.indexOf(key), j=i+dir; if(i>=0&&j>=0&&j<q.length){ [q[i],q[j]]=[q[j],q[i]]; S.set.quick=q; persistSet(); sig=''; drawSheet(); } return; }
     if (b.dataset.deltype){
@@ -1116,7 +1118,7 @@ $('#sheet').addEventListener('click', async e => {
       toast('Dato eliminato', 'Annulla', ()=>{ if(def) S.set.customTypes.push(def); removed.forEach(e=>S.entries.push(e)); S.entries.sort((a,b)=>a.t-b.t); persistSet(); persist(); mirror(); sig=''; drawSheet(); render(); });
       return;
     }
-    if (b.dataset.act === 'testAlarm'){ const pa=PALARM(); if(pa){ if(pa.stopPreview) pa.stopPreview().catch(()=>{}); pa.schedule({id:99999, at:Date.now()+10000, title:'Prova sveglia', body:'Funziona! Premi «Ferma».', sound:S.set.alarmSound, feedback:S.set.alarmFeedback}).catch(()=>{}); toast('Sveglia tra 10 s — puoi bloccare lo schermo'); } else toast('Disponibile nell\'app installata'); return; }
+    if (b.dataset.act === 'testAlarm'){ const pa=PALARM(); if(pa){ if(pa.stopPreview) pa.stopPreview().catch(()=>{}); pa.schedule({id:99999, at:Date.now()+10000, title:'Prova sveglia', body:'Funziona! Premi «Ferma».', sound:S.set.alarmSound, feedback:S.set.alarmFeedback, volume:S.set.alarmVolume}).catch(()=>{}); toast('Sveglia tra 10 s — puoi bloccare lo schermo'); } else toast('Disponibile nell\'app installata'); return; }
     if (b.dataset.act === 'newType'){ openSheet('newType', {_parent:'settings'}); return; }
     if (b.dataset.act === 'tutorial'){ closeSheet(); showTutorial(); return; }
     if (b.dataset.act === 'sync'){ openSheet('sync', {_parent:'settings'}); return; }

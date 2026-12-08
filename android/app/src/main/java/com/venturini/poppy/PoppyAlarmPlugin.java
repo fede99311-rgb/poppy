@@ -22,7 +22,7 @@ public class PoppyAlarmPlugin extends Plugin {
 
   private MediaPlayer preview;
 
-  private PendingIntent broadcastPI(int id, String title, String body, String sound, String feedback) {
+  private PendingIntent broadcastPI(int id, String title, String body, String sound, String feedback, int volume) {
     Context ctx = getContext();
     Intent i = new Intent(ctx, AlarmReceiver.class);
     i.setAction("it.venturini.poppy.ALARM_" + id);
@@ -31,6 +31,7 @@ public class PoppyAlarmPlugin extends Plugin {
     i.putExtra("body", body == null ? "" : body);
     i.putExtra("sound", sound == null ? "poppy_mel_carillon" : sound);
     i.putExtra("feedback", feedback == null ? "both" : feedback);
+    i.putExtra("volume", volume);
     int flags = PendingIntent.FLAG_UPDATE_CURRENT;
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
     return PendingIntent.getBroadcast(ctx, id, i, flags);
@@ -46,10 +47,12 @@ public class PoppyAlarmPlugin extends Plugin {
     String body = call.getString("body", "");
     String sound = call.getString("sound", "poppy_mel_carillon");
     String feedback = call.getString("feedback", "both");
+    Integer volN = call.getInt("volume", 100);
+    int volume = volN == null ? 100 : volN;
     if (at <= 0) { call.reject("at mancante"); return; }
     try {
       AlarmManager am = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
-      PendingIntent op = broadcastPI(id, title, body, sound, feedback);
+      PendingIntent op = broadcastPI(id, title, body, sound, feedback, volume);
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
         Intent show = new Intent(getContext(), AlarmActivity.class);
         int sf = PendingIntent.FLAG_UPDATE_CURRENT;
@@ -71,7 +74,7 @@ public class PoppyAlarmPlugin extends Plugin {
     int id = idN == null ? 4001 : idN;
     try {
       AlarmManager am = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
-      am.cancel(broadcastPI(id, "", "", "", ""));
+      am.cancel(broadcastPI(id, "", "", "", "", 100));
     } catch (Exception e) {}
     call.resolve();
   }
@@ -79,6 +82,8 @@ public class PoppyAlarmPlugin extends Plugin {
   @PluginMethod
   public void preview(final PluginCall call) {
     final String sound = call.getString("sound", "poppy_mel_carillon");
+    Integer volN = call.getInt("volume", 100);
+    final int volume = volN == null ? 100 : volN;
     new Handler(Looper.getMainLooper()).post(new Runnable() {
       @Override public void run() {
         stopPreviewInternal();
@@ -96,6 +101,8 @@ public class PoppyAlarmPlugin extends Plugin {
           preview.setDataSource(ctx, Uri.parse("android.resource://" + ctx.getPackageName() + "/" + rid));
           preview.setLooping(false);
           preview.prepare();
+          float v = Math.max(0f, Math.min(1f, volume / 100f));
+          preview.setVolume(v, v);
           preview.start();
           new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
             @Override public void run() { stopPreviewInternal(); }

@@ -19,6 +19,7 @@ public class AlarmReceiver extends BroadcastReceiver {
     String body = intent.getStringExtra("body");
     String sound = intent.getStringExtra("sound");
     String feedback = intent.getStringExtra("feedback");
+    int volume = intent.getIntExtra("volume", 100);
     if (title == null) title = "Tiralatte";
     if (body == null) body = "È ora del tiralatte";
     if (sound == null) sound = "poppy_mel_carillon";
@@ -41,6 +42,7 @@ public class AlarmReceiver extends BroadcastReceiver {
     full.putExtra("body", body);
     full.putExtra("sound", sound);
     full.putExtra("feedback", feedback);
+    full.putExtra("volume", volume);
     full.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
 
     int piFlags = PendingIntent.FLAG_UPDATE_CURRENT;

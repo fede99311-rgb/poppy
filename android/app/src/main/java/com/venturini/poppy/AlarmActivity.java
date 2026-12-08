@@ -40,6 +40,7 @@ public class AlarmActivity extends Activity {
     String body = getIntent().getStringExtra("body");
     String sound = getIntent().getStringExtra("sound");
     String feedback = getIntent().getStringExtra("feedback");
+    int volume = getIntent().getIntExtra("volume", 100);
     if (title == null) title = "Tiralatte";
     if (body == null) body = "È ora del tiralatte";
     if (sound == null || sound.length() == 0) sound = "poppy_mel_carillon";
@@ -103,7 +104,7 @@ public class AlarmActivity extends Activity {
 
     boolean playSound = !"vibe".equals(feedback);
     boolean doVibe = !"sound".equals(feedback);
-    if (playSound) startSound(sound);
+    if (playSound) startSound(sound, volume);
     if (doVibe) startVibe();
   }
 
@@ -112,12 +113,14 @@ public class AlarmActivity extends Activity {
     catch (Exception e) { return 0; }
   }
 
-  private void startSound(String sound) {
+  private void startSound(String sound, int volume) {
     try {
       AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
       if (am != null) {
         int max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM);
-        am.setStreamVolume(AudioManager.STREAM_ALARM, max, 0);
+        int target = Math.round(max * Math.max(0, Math.min(100, volume)) / 100f);
+        if (volume > 0 && target < 1) target = 1;
+        am.setStreamVolume(AudioManager.STREAM_ALARM, target, 0);
       }
       int rid = rawId(sound);
       if (rid == 0) rid = rawId("poppy_mel_carillon");
