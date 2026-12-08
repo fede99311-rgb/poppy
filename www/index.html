@@ -889,6 +889,7 @@ function drawSheet(){
     h += `<div class="setrow"><div><div class="lab">Notifiche</div><div class="sub2">Promemoria tiralatte e farmaci</div></div>${sw('notif', S.set.notif)}</div>`;
     h += field('Tipo di avviso', seg('alarmMode', [['notifica','Notifica'],['sveglia','Sveglia']], S.set.alarmMode) +
          `<div class="hint" style="margin:8px 0 0">La sveglia suona a tutto schermo, a volume allarme e con vibrazione — anche se il telefono è silenzioso o bloccato — finché non premi «Ferma».</div>`);
+    if (S.set.alarmMode==='sveglia') h += `<button class="save edit" style="margin:-8px 0 20px" data-act="testAlarm">Prova la sveglia (tra 10 s)</button>`;
     h += field('Promemoria tiralatte · ogni', amount('pumpHours', pumpH(), pumpH()===1?'ora':'ore'));
     h += field('Tema', seg('theme', [['auto','Auto'],['light','Chiaro'],['dark','Scuro']], S.set.theme));
     h += `<div class="label" style="margin:16px 0 6px">Tasti in homepage</div>`;
@@ -1108,6 +1109,7 @@ $('#sheet').addEventListener('click', async e => {
       toast('Dato eliminato', 'Annulla', ()=>{ if(def) S.set.customTypes.push(def); removed.forEach(e=>S.entries.push(e)); S.entries.sort((a,b)=>a.t-b.t); persistSet(); persist(); mirror(); sig=''; drawSheet(); render(); });
       return;
     }
+    if (b.dataset.act === 'testAlarm'){ const pa=PALARM(); if(pa){ pa.schedule({id:99999, at:Date.now()+10000, title:'Prova sveglia', body:'Funziona! Premi «Ferma».'}).catch(()=>{}); toast('Sveglia tra 10 s — puoi bloccare lo schermo'); } else toast('Disponibile nell\'app installata'); return; }
     if (b.dataset.act === 'newType'){ openSheet('newType', {_parent:'settings'}); return; }
     if (b.dataset.act === 'tutorial'){ closeSheet(); showTutorial(); return; }
     if (b.dataset.act === 'sync'){ openSheet('sync', {_parent:'settings'}); return; }
