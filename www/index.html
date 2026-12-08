@@ -487,28 +487,40 @@ const NOTIF = {
   cancelBurst(baseId, count){ for(let k=0;k<count;k++) this.cancel(baseId+k); }
 };
 const PUMP_BURST = 12, ALARM_GAP = 30000, MED_BURST = 4;
+const PALARM = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PoppyAlarm) || null;
+function nextDailyMs(hhmm){ const [hh,mm]=(hhmm||'09:00').split(':').map(Number); const d=new Date(); d.setHours(hh||0, mm||0, 0, 0); if(d.getTime()<=Date.now()) d.setDate(d.getDate()+1); return d.getTime(); }
 function reschedule(){
   const alarm = S.set.alarmMode === 'sveglia';
+  const pa = PALARM();
+  const native = alarm && !!pa;            // vera sveglia nativa a tutto schermo
   const ch = alarm ? CH_ALARM : CH_DEFAULT;
   const H = pumpH();
-  // tiralatte
+
+  // --- tiralatte ---
   NOTIF.cancelBurst(4001, PUMP_BURST);
-  if(S.set.notif && S.set.remOn){
+  if (pa) pa.cancel({id:4001}).catch(()=>{});
+  if (S.set.notif && S.set.remOn){
     const at = pumpDue();
-    if(at){
-      if(alarm) NOTIF.scheduleBurst(4001, PUMP_BURST, ALARM_GAP, at, 'Tiralatte', 'È ora del tiralatte — sono passate '+H+' ore.', ch);
+    if (at){
+      if (native) pa.schedule({id:4001, at, title:'Tiralatte', body:'È ora del tiralatte — sono passate '+H+' ore.'}).catch(()=>{});
+      else if (alarm) NOTIF.scheduleBurst(4001, PUMP_BURST, ALARM_GAP, at, 'Tiralatte', 'È ora del tiralatte — sono passate '+H+' ore.', ch);
       else NOTIF.scheduleOnce(4001, at, 'Tiralatte', 'Sono passate '+H+' ore dall’ultima tirata.', ch);
     }
   }
-  // farmaci
-  for(const [name,m] of Object.entries(S.set.meds||{})){
-    const id=hashId(name);
+
+  // --- farmaci ---
+  for (const [name,m] of Object.entries(S.set.meds||{})){
+    const id = hashId(name);
     NOTIF.cancelBurst(id, MED_BURST);
-    if(S.set.notif && m && m.on){
-      if(m.mode==='daily'){ const [hh,mm]=(m.time||'09:00').split(':').map(Number); NOTIF.scheduleDaily(id, hh||0, mm||0, 'Promemoria: '+name, 'È ora di '+name+'.', ch); }
-      else { const last=lastMed(name)||now(); const at=last + (m.hours||8)*3600000;
-        if(alarm) NOTIF.scheduleBurst(id, MED_BURST, ALARM_GAP, at, 'Promemoria: '+name, 'Sono passate '+(m.hours||8)+' h da '+name+'.', ch);
-        else NOTIF.scheduleOnce(id, at, 'Promemoria: '+name, 'Sono passate '+(m.hours||8)+' h da '+name+'.', ch); }
+    if (pa) pa.cancel({id}).catch(()=>{});
+    if (S.set.notif && m && m.on){
+      const daily = m.mode==='daily';
+      const at = daily ? nextDailyMs(m.time||'09:00') : (lastMed(name)||now()) + (m.hours||8)*3600000;
+      const body = daily ? ('È ora di '+name+'.') : ('Sono passate '+(m.hours||8)+' h da '+name+'.');
+      if (native) pa.schedule({id, at, title:'Promemoria: '+name, body}).catch(()=>{});
+      else if (daily){ const [hh,mm]=(m.time||'09:00').split(':').map(Number); NOTIF.scheduleDaily(id, hh||0, mm||0, 'Promemoria: '+name, body, ch); }
+      else if (alarm) NOTIF.scheduleBurst(id, MED_BURST, ALARM_GAP, at, 'Promemoria: '+name, body, ch);
+      else NOTIF.scheduleOnce(id, at, 'Promemoria: '+name, body, ch);
     } else NOTIF.cancel(id);
   }
 }
@@ -876,7 +888,7 @@ function drawSheet(){
     h += field('Nome del bambino', `<input data-f="babyName" class="nameinput" value="${escAttr(S.set.babyName)}">`);
     h += `<div class="setrow"><div><div class="lab">Notifiche</div><div class="sub2">Promemoria tiralatte e farmaci</div></div>${sw('notif', S.set.notif)}</div>`;
     h += field('Tipo di avviso', seg('alarmMode', [['notifica','Notifica'],['sveglia','Sveglia']], S.set.alarmMode) +
-         `<div class="hint" style="margin:8px 0 0">La sveglia usa suono forte e insistente, e si ripete finché non registri la tirata.</div>`);
+         `<div class="hint" style="margin:8px 0 0">La sveglia suona a tutto schermo, a volume allarme e con vibrazione — anche se il telefono è silenzioso o bloccato — finché non premi «Ferma».</div>`);
     h += field('Promemoria tiralatte · ogni', amount('pumpHours', pumpH(), pumpH()===1?'ora':'ore'));
     h += field('Tema', seg('theme', [['auto','Auto'],['light','Chiaro'],['dark','Scuro']], S.set.theme));
     h += `<div class="label" style="margin:16px 0 6px">Tasti in homepage</div>`;

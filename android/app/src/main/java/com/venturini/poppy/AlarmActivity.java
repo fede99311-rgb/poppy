@@ -1,0 +1,143 @@
+package com.venturini.poppy;
+
+import android.app.Activity;
+import android.app.KeyguardManager;
+import android.app.NotificationManager;
+import android.content.Context;
+import android.graphics.Color;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.media.MediaPlayer;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.PowerManager;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+public class AlarmActivity extends Activity {
+  private MediaPlayer mp;
+  private Vibrator vib;
+  private int id = 4001;
+
+  @Override
+  protected void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+
+    id = getIntent().getIntExtra("id", 4001);
+    String title = getIntent().getStringExtra("title");
+    String body = getIntent().getStringExtra("body");
+    if (title == null) title = "Tiralatte";
+    if (body == null) body = "È ora del tiralatte";
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+      setShowWhenLocked(true);
+      setTurnScreenOn(true);
+      KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+      if (km != null) km.requestDismissKeyguard(this, null);
+    } else {
+      getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+        | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+        | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
+    }
+    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+    LinearLayout root = new LinearLayout(this);
+    root.setOrientation(LinearLayout.VERTICAL);
+    root.setGravity(Gravity.CENTER);
+    root.setBackgroundColor(Color.parseColor("#17151c"));
+    int pad = (int) (28 * getResources().getDisplayMetrics().density);
+    root.setPadding(pad, pad, pad, pad);
+
+    TextView t = new TextView(this);
+    t.setText(title);
+    t.setTextColor(Color.WHITE);
+    t.setTextSize(32);
+    t.setGravity(Gravity.CENTER);
+
+    TextView s = new TextView(this);
+    s.setText(body);
+    s.setTextColor(Color.parseColor("#c9c2d6"));
+    s.setTextSize(18);
+    s.setGravity(Gravity.CENTER);
+    int sp = (int) (20 * getResources().getDisplayMetrics().density);
+    s.setPadding(0, sp, 0, sp * 2);
+
+    Button stop = new Button(this);
+    stop.setText("Ferma");
+    stop.setTextSize(22);
+    stop.setAllCaps(false);
+    stop.setTextColor(Color.WHITE);
+    stop.setBackgroundColor(Color.parseColor("#9a7fdc"));
+    int bp = (int) (18 * getResources().getDisplayMetrics().density);
+    stop.setPadding(bp, bp, bp, bp);
+    stop.setOnClickListener(new View.OnClickListener() {
+      @Override public void onClick(View v) { stopAll(); finish(); }
+    });
+
+    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    root.addView(t);
+    root.addView(s);
+    root.addView(stop, lp);
+    setContentView(root);
+
+    startAlarm();
+  }
+
+  private void startAlarm() {
+    try {
+      AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+      if (am != null) {
+        int max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM);
+        am.setStreamVolume(AudioManager.STREAM_ALARM, max, 0);
+      }
+      mp = new MediaPlayer();
+      AudioAttributes attrs = new AudioAttributes.Builder()
+          .setUsage(AudioAttributes.USAGE_ALARM)
+          .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+          .build();
+      mp.setAudioAttributes(attrs);
+      Uri uri = Uri.parse("android.resource://" + getPackageName() + "/raw/poppy_alarm");
+      mp.setDataSource(this, uri);
+      mp.setLooping(true);
+      mp.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
+      mp.prepare();
+      mp.start();
+    } catch (Exception e) {}
+    try {
+      vib = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+      if (vib != null) {
+        long[] pattern = {0, 700, 500, 700, 500};
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+          vib.vibrate(VibrationEffect.createWaveform(pattern, 0));
+        } else {
+          vib.vibrate(pattern, 0);
+        }
+      }
+    } catch (Exception e) {}
+  }
+
+  private void stopAll() {
+    try { if (mp != null) { mp.stop(); mp.release(); mp = null; } } catch (Exception e) {}
+    try { if (vib != null) { vib.cancel(); vib = null; } } catch (Exception e) {}
+    try {
+      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+      if (nm != null) nm.cancel(id);
+    } catch (Exception e) {}
+  }
+
+  @Override public void onBackPressed() { /* la sveglia si chiude solo con "Ferma" */ }
+
+  @Override protected void onDestroy() {
+    stopAll();
+    super.onDestroy();
+  }
+}
