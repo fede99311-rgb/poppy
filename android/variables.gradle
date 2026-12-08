@@ -13,4 +13,9 @@ ext {
     androidxJunitVersion = '1.1.5'
     androidxEspressoCoreVersion = '3.5.1'
     cordovaAndroidVersion = '10.1.1'
+    // Richiesto da @capacitor-firebase/authentication per includere a runtime
+    // play-services-auth (classe GoogleSignIn). Senza questo flag la libreria è
+    // solo compileOnly e l'app crasha all'avvio con NoClassDefFoundError.
+    rgcfaIncludeGoogle = true
+    playServicesAuthVersion = '21.0.0'
 }
