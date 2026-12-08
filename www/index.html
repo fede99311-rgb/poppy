@@ -220,6 +220,21 @@ input[type=datetime-local],input[type=time]{width:100%;margin-top:10px;padding:1
 .tut .dots i.on{background:var(--ink);width:22px;border-radius:5px}
 .tut .next{width:100%;border-radius:20px;padding:18px;font-size:17px;font-weight:800;background:var(--ink);color:var(--bg)}
 .code-box{font-size:30px;font-weight:800;letter-spacing:.14em;text-align:center;background:var(--bg);border-radius:14px;padding:16px;font-variant-numeric:tabular-nums}
+.iconpick button{width:52px;height:52px;padding:0;display:grid;place-items:center}
+.iconpick button svg{width:24px;height:24px}
+.reorder{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.reorder .ic{width:36px;height:36px;border-radius:11px}
+.reorder .nm{flex:1;font-weight:800;font-size:15px}
+.reorder .arrows{display:flex;gap:6px}
+.reorder .arrows button,.reorder .tg{width:38px;height:38px;border-radius:11px;background:var(--card);color:var(--muted);display:grid;place-items:center}
+.reorder .tg.on{background:var(--nap);color:#fff}
+.reorder .arrows button svg,.reorder .tg svg{width:18px;height:18px}
+.reorder.off{opacity:.5}
+.typerow{display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.typerow .ic{width:38px;height:38px;border-radius:11px}
+.typerow .nm{flex:1}.typerow .nm b{font-weight:800;font-size:15px;display:block}
+.typerow .nm span{font-size:12px;color:var(--muted);font-weight:600}
+.typerow .rm{width:38px;height:38px;border-radius:11px;background:var(--card);color:#d9493f;display:grid;place-items:center;font-size:20px;font-weight:800}
 </style>
 </head>
 <body>
@@ -233,21 +248,12 @@ input[type=datetime-local],input[type=time]{width:100%;margin-top:10px;padding:1
 <section id="napcard"></section>
 <section id="pumpcard"></section>
 
-<section class="quick">
-  <button class="qa" data-open="bottle"><span class="ic bot" data-i="bottle"></span>Biberon</button>
-  <button class="qa" data-open="pump"><span class="ic pump" data-i="drop"></span>Tiralatte</button>
-  <button class="qa" data-open="nap"><span class="ic nap" data-i="moon"></span>Nanna</button>
-  <button class="qa" data-open="farmaco"><span class="ic med" data-i="pill"></span>Farmaci</button>
-</section>
+<section class="quick" id="quick"></section>
 
 <div class="sect"><h3>Oggi</h3></div>
 <section class="stats" id="stats"></section>
 
-<nav class="tabs" id="tabs">
-  <button data-tab="feed" class="on">Pasti e nanna</button>
-  <button data-tab="pump">Latte tirato</button>
-  <button data-tab="med">Farmaci</button>
-</nav>
+<nav class="tabs" id="tabs"></nav>
 <section id="list"></section>
 <div class="foot"><button id="imp">Importa</button> · <button id="expjson">Esporta JSON</button> · <button id="csv">Esporta CSV</button>
 <input type="file" id="impf" accept="application/json,.json" hidden></div>
@@ -267,17 +273,39 @@ const I = {
   pause:'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>',
   bell:'<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
   chevron:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
-  gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.1 12a7.1 7.1 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1l-.3-2.4H10.3L10 4.6a7 7 0 0 0-1.7 1l-2.3-1-2 3.4 2 1.5a7.1 7.1 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.3 2.4h3.4l.3-2.4a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5a7.1 7.1 0 0 0 .1-1z"/></svg>'
+  gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.1 12a7.1 7.1 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1l-.3-2.4H10.3L10 4.6a7 7 0 0 0-1.7 1l-2.3-1-2 3.4 2 1.5a7.1 7.1 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.3 2.4h3.4l.3-2.4a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5a7.1 7.1 0 0 0 .1-1z"/></svg>',
+  scale:'<svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M12 4a8 8 0 0 0-8 8h16a8 8 0 0 0-8-8z"/><path d="M12 12l3-4"/></svg>',
+  ruler:'<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7 8v3M11 8v4M15 8v3M19 8v4"/></svg>',
+  thermo:'<svg viewBox="0 0 24 24"><path d="M14 14.5V5a2 2 0 0 0-4 0v9.5a4 4 0 1 0 4 0z"/></svg>',
+  bath:'<svg viewBox="0 0 24 24"><path d="M4 12h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 2-2h1"/><path d="M9 7h2"/></svg>',
+  diaper:'<svg viewBox="0 0 24 24"><path d="M3 6h18v4a9 9 0 0 1-18 0z"/><path d="M3 8c4 2 14 2 18 0"/></svg>',
+  smile:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg>',
+  star:'<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.2l1-5.8L3.5 9.2l5.9-.9z"/></svg>',
+  note:'<svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>',
+  plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  up:'<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>',
+  down:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>'
 };
 document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=I[e.dataset.i]);
 document.getElementById('gear').innerHTML=I.gear;
 
 /* ====== dati locali (nessun server) ====== */
-const KEY='poppy-data', SKEY='poppy-set', INTERVAL_H=4;
+const KEY='poppy-data', SKEY='poppy-set';
 const SEED_RAW = /*__SEED__*/[];
 
 let S = {entries:[], timer:null, sleep:null, offset:0,
-  set:{remOn:true, nightMute:false, notif:true, alarmMode:'notifica', babyName:'Tommi', theme:'auto', feedCollapsed:false, meds:{}, tutorialSeen:false, sync:null}};
+  set:{remOn:true, nightMute:false, notif:true, alarmMode:'notifica', babyName:'Tommi', theme:'auto', feedCollapsed:false, meds:{}, tutorialSeen:false, sync:null,
+       pumpHours:4, quick:['bottle','pump','nap','farmaco'], customTypes:[]}};
+const pumpH = () => Math.max(1, (S.set && +S.set.pumpHours) || 4);
+/* ---- dati personalizzati ---- */
+const CCLS = {teal:'nap', purple:'pump', blue:'dx', orange:'bot', pink:'sx'};
+const CCOLORS = [['teal','Verde'],['purple','Viola'],['blue','Blu'],['orange','Arancio'],['pink','Rosa']];
+const CICONS = ['scale','ruler','thermo','bath','diaper','smile','star','note','drop','heart','moon','pill'];
+const ctypes = () => (S.set.customTypes||[]);
+const ctypeDef = id => ctypes().find(c=>c.id===id) || null;
+const customE = () => S.entries.filter(e=>e.type==='custom');
+const cCls = def => CCLS[def&&def.color] || 'nap';
+const cIcon = def => I[(def&&def.icon)] || I.star;
 let SYNC = {on:false, babyId:null, code:null, applying:false, last:{}};
 let tab = 'feed', sig = '';
 const $ = s => document.querySelector(s);
@@ -289,6 +317,8 @@ const SIDE = {sx:'Sinistra', dx:'Destra', both:'Entrambi'};
 const buzz = () => navigator.vibrate && navigator.vibrate(12);
 const other = s => s === 'sx' ? 'dx' : 'sx';
 const escAttr = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const escHTML = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fmtNum = n => { n=Number(n); if(!isFinite(n)) return '0'; return Number.isInteger(n)?String(n):String(Math.round(n*100)/100); };
 const uid = () => { try{ return [...crypto.getRandomValues(new Uint8Array(6))].map(b=>b.toString(16).padStart(2,'0')).join(''); }catch(e){ return Math.random().toString(16).slice(2,14); } };
 
 function seedIfEmpty(){
@@ -324,6 +354,7 @@ function cleanEntry(e, keep){
   else if(typ==='biberon'){ out.ml=e.ml; out.milk=e.milk||'materno'; }
   else if(typ==='tiralatte'){ out.ml=e.ml; out.side=e.side||'both'; }
   else if(typ==='farmaco'){ out.name=e.name||'Farmaco'; if(e.dose) out.dose=String(e.dose).slice(0,80); }
+  else if(typ==='custom'){ out.ctype=e.ctype; if(e.val!=null && e.val!=='') out.val=Number(e.val); if(e.unit) out.unit=String(e.unit).slice(0,12); }
   else { out.end=e.end; }
   if(e.note) out.note=String(e.note).slice(0,200);
   return out;
@@ -409,9 +440,9 @@ function applyNight(at){
   if(h<7){ d.setHours(7,0,0,0); return d.getTime(); }
   return at;
 }
-function pumpDue(){ const lp=lastPump(); if(!lp) return 0; return applyNight(lp + INTERVAL_H*3600000); }
+function pumpDue(){ const lp=lastPump(); if(!lp) return 0; return applyNight(lp + pumpH()*3600000); }
 
-const CH_DEFAULT='poppy_default', CH_ALARM='poppy_alarm';
+const CH_DEFAULT='poppy_default', CH_ALARM='poppy_alarm3';
 const NOTIF = {
   timers:{},
   get plugin(){ return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; },
@@ -419,7 +450,7 @@ const NOTIF = {
     if(!this.plugin) return;
     try{
       await this.plugin.createChannel({id:CH_DEFAULT, name:'Promemoria', description:'Avvisi di pappe e farmaci', importance:4, visibility:1, vibration:true});
-      await this.plugin.createChannel({id:CH_ALARM, name:'Sveglia', description:'Avvisi insistenti tipo sveglia', importance:5, visibility:1, vibration:true, sound:'poppy_alarm'});
+      await this.plugin.createChannel({id:CH_ALARM, name:'Sveglia', description:'Avvisi insistenti con suono forte, tipo sveglia', importance:5, visibility:1, vibration:true, sound:'poppy_alarm.wav', lights:true, lightColor:'#9a7fdc'});
     }catch(e){}
   },
   async ensurePerm(){
@@ -434,45 +465,50 @@ const NOTIF = {
   },
   web(title,body){ try{ if('Notification' in window && Notification.permission==='granted') new Notification(title,{body}); }catch(e){} },
   _timer(id, ms, title, body){ if(this.timers[id]) clearTimeout(this.timers[id]); if(ms<=0){ this.web(title,body); return; } this.timers[id]=setTimeout(()=>this.web(title,body), Math.min(ms, 2**31-1)); },
+  _opts(channelId){ return channelId===CH_ALARM ? {sound:'poppy_alarm.wav', ongoing:true, autoCancel:false} : {}; },
   async scheduleOnce(id, at, title, body, channelId){
-    if(this.plugin){ try{ await this.plugin.cancel({notifications:[{id}]}); await this.plugin.schedule({notifications:[{id, title, body, channelId, schedule:{at:new Date(at), allowWhileIdle:true}}]}); }catch(e){} return; }
+    if(this.plugin){ try{ await this.plugin.cancel({notifications:[{id}]}); await this.plugin.schedule({notifications:[{id, title, body, channelId, ...this._opts(channelId), schedule:{at:new Date(at), allowWhileIdle:true}}]}); }catch(e){} return; }
     this._timer(id, at-Date.now(), title, body);
   },
   async scheduleBurst(baseId, count, gap, at, title, body, channelId){
     if(this.plugin){ try{
-      const ns=[]; for(let k=0;k<count;k++) ns.push({id:baseId+k, title, body, channelId, schedule:{at:new Date(at+k*gap), allowWhileIdle:true}});
+      const o=this._opts(channelId), ns=[]; for(let k=0;k<count;k++) ns.push({id:baseId+k, title, body, channelId, ...o, schedule:{at:new Date(at+k*gap), allowWhileIdle:true}});
       await this.plugin.cancel({notifications: ns.map(n=>({id:n.id})) });
       await this.plugin.schedule({notifications:ns});
     }catch(e){} return; }
     this._timer(baseId, at-Date.now(), title, body);
   },
   async scheduleDaily(id, hour, minute, title, body, channelId){
-    if(this.plugin){ try{ await this.plugin.cancel({notifications:[{id}]}); await this.plugin.schedule({notifications:[{id, title, body, channelId, schedule:{on:{hour, minute}, allowWhileIdle:true, repeats:true}}]}); }catch(e){} return; }
+    if(this.plugin){ try{ await this.plugin.cancel({notifications:[{id}]}); await this.plugin.schedule({notifications:[{id, title, body, channelId, ...this._opts(channelId), schedule:{on:{hour, minute}, allowWhileIdle:true, repeats:true}}]}); }catch(e){} return; }
     const n=new Date(); n.setHours(hour,minute,0,0); if(n.getTime()<=Date.now()) n.setDate(n.getDate()+1);
     this._timer(id, n.getTime()-Date.now(), title, body);
   },
   cancel(id){ if(this.timers[id]){ clearTimeout(this.timers[id]); delete this.timers[id]; } if(this.plugin){ try{ this.plugin.cancel({notifications:[{id}]}); }catch(e){} } },
   cancelBurst(baseId, count){ for(let k=0;k<count;k++) this.cancel(baseId+k); }
 };
-const PUMP_BURST = 6;
+const PUMP_BURST = 12, ALARM_GAP = 30000, MED_BURST = 4;
 function reschedule(){
   const alarm = S.set.alarmMode === 'sveglia';
   const ch = alarm ? CH_ALARM : CH_DEFAULT;
+  const H = pumpH();
   // tiralatte
   NOTIF.cancelBurst(4001, PUMP_BURST);
   if(S.set.notif && S.set.remOn){
     const at = pumpDue();
     if(at){
-      if(alarm) NOTIF.scheduleBurst(4001, PUMP_BURST, 60000, at, 'Tiralatte', 'È ora del tiralatte — sono passate '+INTERVAL_H+' ore.', ch);
-      else NOTIF.scheduleOnce(4001, at, 'Tiralatte', 'Sono passate '+INTERVAL_H+' ore dall’ultima tirata.', ch);
+      if(alarm) NOTIF.scheduleBurst(4001, PUMP_BURST, ALARM_GAP, at, 'Tiralatte', 'È ora del tiralatte — sono passate '+H+' ore.', ch);
+      else NOTIF.scheduleOnce(4001, at, 'Tiralatte', 'Sono passate '+H+' ore dall’ultima tirata.', ch);
     }
   }
   // farmaci
   for(const [name,m] of Object.entries(S.set.meds||{})){
     const id=hashId(name);
+    NOTIF.cancelBurst(id, MED_BURST);
     if(S.set.notif && m && m.on){
       if(m.mode==='daily'){ const [hh,mm]=(m.time||'09:00').split(':').map(Number); NOTIF.scheduleDaily(id, hh||0, mm||0, 'Promemoria: '+name, 'È ora di '+name+'.', ch); }
-      else { const last=lastMed(name)||now(); NOTIF.scheduleOnce(id, last + (m.hours||8)*3600000, 'Promemoria: '+name, 'Sono passate '+(m.hours||8)+' h da '+name+'.', ch); }
+      else { const last=lastMed(name)||now(); const at=last + (m.hours||8)*3600000;
+        if(alarm) NOTIF.scheduleBurst(id, MED_BURST, ALARM_GAP, at, 'Promemoria: '+name, 'Sono passate '+(m.hours||8)+' h da '+name+'.', ch);
+        else NOTIF.scheduleOnce(id, at, 'Promemoria: '+name, 'Sono passate '+(m.hours||8)+' h da '+name+'.', ch); }
     } else NOTIF.cancel(id);
   }
 }
@@ -503,7 +539,7 @@ function startListen(){ if (window.PoppySync && SYNC.babyId) window.PoppySync.li
 async function syncReconnect(){
   try{
     if (window.PoppySync && window.PoppySync.ready && S.set.sync && S.set.sync.babyId){
-      await window.PoppySync.signInAnon();
+      await window.PoppySync.signInIfNeeded();
       SYNC.on = true; SYNC.babyId = S.set.sync.babyId; SYNC.code = S.set.sync.code;
       startListen();
     }
@@ -515,7 +551,7 @@ window.addEventListener('poppysync-ready', syncReconnect);
 const AD_REWARD_ID = 'ca-app-pub-7987496381410095/4175163588'; // Poppy Supporto Rewarded
 window.IDEAS = [];
 async function openIdeas(){
-  openSheet('ideas');
+  openSheet('ideas', {_parent:'settings'});
   if (!window.PoppySync || !window.PoppySync.ready) return;
   try{
     await window.PoppySync.signInIfNeeded();
@@ -552,10 +588,37 @@ function dayLabel(t){
 const overlap = (a1,a2,b1,b2) => Math.max(0, Math.min(a2,b2)-Math.max(a1,b1));
 
 /* ---------- render ---------- */
+const QMETA = {
+  bottle:{label:'Biberon', cls:'bot', icon:'bottle'},
+  pump:  {label:'Tiralatte', cls:'pump', icon:'drop'},
+  nap:   {label:'Nanna', cls:'nap', icon:'moon'},
+  farmaco:{label:'Farmaci', cls:'med', icon:'pill'}
+};
+function quickKeys(){
+  let keys = Array.isArray(S.set.quick) ? S.set.quick.slice() : ['bottle','pump','nap','farmaco'];
+  return keys.filter(k => QMETA[k] || (String(k).startsWith('custom:') && ctypeDef(String(k).slice(7))));
+}
+function renderQuick(){
+  const q = $('#quick'); if (!q) return;
+  const keys = quickKeys();
+  if (!keys.length){ q.innerHTML = `<button class="qa" data-open="__settings_quick"><span class="ic man">${I.plus}</span>Aggiungi</button>`; return; }
+  q.innerHTML = keys.map(k=>{
+    if (QMETA[k]){ const m=QMETA[k]; return `<button class="qa" data-open="${k}"><span class="ic ${m.cls}">${I[m.icon]}</span>${m.label}</button>`; }
+    const def=ctypeDef(String(k).slice(7)); if(!def) return '';
+    return `<button class="qa" data-open="custom:${def.id}"><span class="ic ${cCls(def)}">${cIcon(def)}</span>${escHTML(def.name)}</button>`;
+  }).join('');
+}
+function renderTabs(){
+  const n = $('#tabs'); if (!n) return;
+  const defs = [['feed','Pasti e nanna'],['pump','Latte tirato'],['med','Farmaci']];
+  if (ctypes().length) defs.push(['altro','Altro']);
+  if (!defs.some(d=>d[0]===tab)) tab = 'feed';
+  n.innerHTML = defs.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}</button>`).join('');
+}
 function render(){
   const s = JSON.stringify([S.entries, S.timer, S.sleep, S.set, tab, dayKey(now())]);
   if (s === sig) return; sig = s;
-  renderHero(); renderNap(); renderPump(); renderStats(); renderList();
+  renderQuick(); renderHero(); renderNap(); renderPump(); renderStats(); renderTabs(); renderList();
 }
 
 function renderHero(){
@@ -649,7 +712,7 @@ function tick(){
   if (pn){
     if (!S.set.notif) pn.textContent = 'Notifiche spente';
     else if (!S.set.remOn) pn.textContent = 'Promemoria spenti';
-    else if (!lp) pn.textContent = 'Promemoria ogni ' + INTERVAL_H + ' h' + (S.set.nightMute?' · silenzioso 22–7':'');
+    else if (!lp) pn.textContent = 'Promemoria ogni ' + pumpH() + ' h' + (S.set.nightMute?' · silenzioso 22–7':'');
     else {
       const d = pumpDue() - now();
       pn.textContent = (d>0 ? 'Prossimo promemoria tra ' + hDur(d) : 'In ritardo di ' + hDur(-d)) + (S.set.nightMute?' · 🌙':'');
@@ -689,7 +752,8 @@ let ITEMS = [];
 function renderList(){
   const src = tab==='feed' ? feedItems()
     : tab==='pump' ? pumps().map(e=>({kind:'pump',t:e.t,e,ids:[e.id]}))
-    : medsE().map(e=>({kind:'farmaco',t:e.t,e,ids:[e.id]}));
+    : tab==='med' ? medsE().map(e=>({kind:'farmaco',t:e.t,e,ids:[e.id]}))
+    : customE().map(e=>({kind:'custom',t:e.t,e,ids:[e.id]}));
   const items = src.sort((a,b)=>b.t-a.t).slice(0,150);
   ITEMS = items;
   if (!items.length){ $('#list').innerHTML = `<div class="empty">Ancora niente qui</div>`; return; }
@@ -709,7 +773,8 @@ function renderList(){
       const m0 = midnight(g.t), sl = sleepIn(m0, Math.min(m0+864e5, now()));
       tot = `${meals.length} pasti · ${Math.round(sec/60)}′ seno${ml?' · '+ml+' ml':''}${sl?' · '+hShort(sl)+' nanna':''}`;
     } else if (tab==='pump'){ tot = g.items.reduce((a,i)=>a+i.e.ml,0) + ' ml'; }
-    else { tot = g.items.length + (g.items.length===1?' dose':' dosi'); }
+    else if (tab==='med'){ tot = g.items.length + (g.items.length===1?' dose':' dosi'); }
+    else { tot = g.items.length + (g.items.length===1?' voce':' voci'); }
     html += `<div class="day"><span>${dayLabel(g.t)}</span><span>${tot}</span></div>`;
     html += g.items.map(rowHTML).join('');
   }
@@ -737,6 +802,12 @@ function rowHTML(it){
     ic = `<span class="ic med">${I.pill}</span>`;
     title = it.e.name || 'Farmaco';
     sub = it.e.dose ? it.e.dose : 'Somministrato';
+  } else if (it.kind==='custom'){
+    const def = ctypeDef(it.e.ctype) || {name:'Dato', icon:'star', color:'teal', kind:'event'};
+    ic = `<span class="ic ${cCls(def)}">${cIcon(def)}</span>`;
+    const hasVal = def.kind==='measure' && it.e.val!=null;
+    title = hasVal ? fmtNum(it.e.val) + (def.unit?' '+escHTML(def.unit):'') : escHTML(def.name);
+    sub = hasVal ? escHTML(def.name) + (it.e.note?' · '+escHTML(it.e.note):'') : (it.e.note?escHTML(it.e.note):'Registrato');
   } else {
     ic = `<span class="ic pump">${I.drop}</span>`;
     title = it.e.ml + ' ml';
@@ -749,8 +820,12 @@ function rowHTML(it){
 /* ---------- sheet ---------- */
 let SH = null;
 function openSheet(kind, extra){
-  SH = {kind, tm:'now', custom:'', ml: kind==='pump'?100:60, min:10, side: kind==='pump'?'both':nextSide(), milk:'materno',
-        still: !S.sleep, napMin:60, name:'', dose:'', remOn:false, remMode:'daily', remTime:'09:00', remHours:8, ...extra};
+  if (kind === '__settings_quick'){ openSheet('settings', {babyName:S.set.babyName}); return; }
+  let ctype=null;
+  if (kind && kind.indexOf('custom:')===0){ ctype = kind.slice(7); kind='custom'; }
+  SH = {kind, ctype, tm:'now', custom:'', val:'', note:'', ml: kind==='pump'?100:60, min:10, side: kind==='pump'?'both':nextSide(), milk:'materno',
+        still: !S.sleep, napMin:60, name:'', dose:'', remOn:false, remMode:'daily', remTime:'09:00', remHours:8,
+        typeName:'', typeKind:'event', typeUnit:'', typeIcon:'scale', typeColor:'teal', ...extra};
   drawSheet();
   $('#scrim').classList.add('on'); $('#sheet').classList.add('on');
 }
@@ -770,6 +845,28 @@ const whenField = (label) => field(label,
   (SH.tm==='custom' ? dt('custom', SH.custom || localInput(now())) : ''));
 function whenValue(){ if (SH.tm === 'custom') return fromInput(SH.custom) || now(); return now() - (typeof SH.tm === 'number' ? SH.tm*60000 : 0); }
 
+function allQuickItems(){
+  const items = [];
+  for (const k of ['bottle','pump','nap','farmaco']){ const m=QMETA[k]; items.push({key:k, name:m.label, icls:m.cls, icon:I[m.icon]}); }
+  for (const c of ctypes()) items.push({key:'custom:'+c.id, name:c.name, icls:cCls(c), icon:cIcon(c)});
+  return items;
+}
+function quickEditorHTML(){
+  const order = quickKeys(), all = allQuickItems();
+  const enabled = order.map(k=>all.find(x=>x.key===k)).filter(Boolean);
+  const disabled = all.filter(x=>!order.includes(x.key));
+  const rows = [...enabled.map(x=>({x,on:true})), ...disabled.map(x=>({x,on:false}))];
+  return rows.map(r=>{
+    const x=r.x;
+    const arrows = r.on ? `<div class="arrows"><button data-qmove="${x.key}" data-dir="-1">${I.up}</button><button data-qmove="${x.key}" data-dir="1">${I.down}</button></div>` : '';
+    return `<div class="reorder ${r.on?'':'off'}"><span class="ic ${x.icls}">${x.icon}</span><span class="nm">${escHTML(x.name)}</span>${arrows}<button class="tg ${r.on?'on':''}" data-qtog="${x.key}">${r.on?'✓':'+'}</button></div>`;
+  }).join('');
+}
+function typesEditorHTML(){
+  const cs = ctypes();
+  if (!cs.length) return `<div class="hint" style="margin:0 0 8px">Nessuno. Aggiungine uno per tracciare peso, bagnetto, pannolini…</div>`;
+  return cs.map(c=>`<div class="typerow"><span class="ic ${cCls(c)}">${cIcon(c)}</span><div class="nm"><b>${escHTML(c.name)}</b><span>${c.kind==='measure'?('Misura'+(c.unit?' · '+escHTML(c.unit):'')):'Evento'}</span></div><button class="rm" data-deltype="${c.id}">×</button></div>`).join('');
+}
 function drawSheet(){
   const s = SH, k = s.kind;
   let h = '<div class="grab"></div>';
@@ -779,8 +876,14 @@ function drawSheet(){
     h += field('Nome del bambino', `<input data-f="babyName" class="nameinput" value="${escAttr(S.set.babyName)}">`);
     h += `<div class="setrow"><div><div class="lab">Notifiche</div><div class="sub2">Promemoria tiralatte e farmaci</div></div>${sw('notif', S.set.notif)}</div>`;
     h += field('Tipo di avviso', seg('alarmMode', [['notifica','Notifica'],['sveglia','Sveglia']], S.set.alarmMode) +
-         `<div class="hint" style="margin:8px 0 0">La sveglia usa suono forte e vibrazione decisa; per il tiralatte si ripete finché non registri la tirata.</div>`);
+         `<div class="hint" style="margin:8px 0 0">La sveglia usa suono forte e insistente, e si ripete finché non registri la tirata.</div>`);
+    h += field('Promemoria tiralatte · ogni', amount('pumpHours', pumpH(), pumpH()===1?'ora':'ore'));
     h += field('Tema', seg('theme', [['auto','Auto'],['light','Chiaro'],['dark','Scuro']], S.set.theme));
+    h += `<div class="label" style="margin:16px 0 6px">Tasti in homepage</div>`;
+    h += quickEditorHTML();
+    h += `<div class="label" style="margin:18px 0 6px">Dati personalizzati</div>`;
+    h += typesEditorHTML();
+    h += `<button class="setrow" data-act="newType" style="width:100%;text-align:left;background:none"><div><div class="lab">Aggiungi un dato…</div><div class="sub2">Es. peso, bagnetto, pannolino</div></div><span class="sub2">＋</span></button>`;
     h += `<button class="setrow" data-act="tutorial" style="width:100%;text-align:left;background:none"><div><div class="lab">Rivedi il tutorial</div><div class="sub2">Come si usa Poppy</div></div><span class="sub2">›</span></button>`;
     const meds = Object.entries(S.set.meds||{}).filter(([n,m])=>m&&m.on);
     if (meds.length){
@@ -866,8 +969,9 @@ function drawSheet(){
       : it.kind==='biberon' ? [['Ora', hm(it.t)], ['Quantità', it.e.ml+' ml'], ['Latte', it.e.milk==='formula'?'Artificiale':'Materno']]
       : it.kind==='sonno'   ? [['Addormentato', hm(it.e.t)], ['Sveglio', hm(it.e.end)], ['Durata', hDur(it.e.end-it.e.t)]]
       : it.kind==='farmaco' ? [['Nome', it.e.name||'—'], ['Dose', it.e.dose||'—'], ['Ora', hm(it.t)]]
+      : it.kind==='custom' ? (()=>{ const def=ctypeDef(it.e.ctype)||{}; const r=[['Nome', escHTML(def.name||'Dato')]]; if(def.kind==='measure') r.push(['Valore', (it.e.val!=null?fmtNum(it.e.val):'—')+(def.unit?' '+escHTML(def.unit):'')]); if(it.e.note) r.push(['Nota', escHTML(it.e.note)]); r.push(['Ora', hm(it.t)]); return r; })()
       :                       [['Ora', hm(it.t)], ['Quantità', it.e.ml+' ml'], ['Lato', SIDE[it.e.side]]];
-    const name = {seno:'Poppata al seno', biberon:'Biberon', sonno:'Nanna', farmaco:'Farmaco', pump:'Tiralatte'}[it.kind];
+    const name = it.kind==='custom' ? escHTML((ctypeDef(it.e.ctype)||{}).name||'Dato') : {seno:'Poppata al seno', biberon:'Biberon', sonno:'Nanna', farmaco:'Farmaco', pump:'Tiralatte'}[it.kind];
     h += `<h2>${name}</h2>
       <div class="detail">${rows.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')}</div>
       <div class="two">
@@ -906,6 +1010,31 @@ function drawSheet(){
     $('#sheet').innerHTML = h; return;
   }
 
+  if (k === 'custom'){
+    const def = ctypeDef(s.ctype) || {name:'Dato', kind:'event', unit:'', icon:'star', color:'teal'};
+    h += `<h2><span class="ic ${cCls(def)}">${cIcon(def)}</span>${s.edit?'Modifica · ':''}${escHTML(def.name)}</h2>`;
+    h += s.edit ? field('Quando', dt('custom', s.custom)) : whenField('Quando');
+    if (def.kind==='measure')
+      h += field('Valore'+(def.unit?' ('+escHTML(def.unit)+')':''), `<input type="number" inputmode="decimal" step="any" data-f="val" class="nameinput" placeholder="Es. ${def.unit==='kg'?'4.2':'0'}" value="${escAttr(s.val)}">`);
+    h += field('Nota (facoltativa)', `<input data-f="note" class="nameinput" placeholder="Aggiungi una nota…" value="${escAttr(s.note)}">`);
+    h += `<button class="save ${s.edit?'edit':'nap'}" data-act="saveCustom">${s.edit?'Salva modifiche':'Salva'}</button>`;
+    $('#sheet').innerHTML = h; return;
+  }
+
+  if (k === 'newType'){
+    h += `<h2><span class="ic man">${I.plus}</span>Nuovo dato</h2>`;
+    h += field('Nome', `<input data-f="typeName" class="nameinput" placeholder="Es. Peso, Bagnetto, Pannolino" value="${escAttr(s.typeName)}">`);
+    h += field('Tipo di dato', seg('typeKind', [['event','Evento'],['measure','Misura']], s.typeKind) +
+         `<div class="hint" style="margin:8px 0 0">Evento = solo quando succede (es. bagnetto). Misura = con un valore (es. peso).</div>`);
+    if (s.typeKind==='measure')
+      h += field('Unità', chips('typeUnit', [['kg','kg'],['g','g'],['cm','cm'],['°C','°C'],['ml','ml'],['','—']], s.typeUnit) +
+           `<input data-f="typeUnit" class="nameinput" style="margin-top:8px" placeholder="o scrivi un'unità" value="${escAttr(s.typeUnit)}">`);
+    h += field('Icona', `<div class="chips iconpick">${CICONS.map(ic=>`<button data-k="typeIcon" data-v="${ic}" class="iconbtn ${ic===s.typeIcon?'on':''}">${I[ic]}</button>`).join('')}</div>`);
+    h += field('Colore', `<div class="chips">${CCOLORS.map(([v,l])=>`<button data-k="typeColor" data-v="${v}" class="${v===s.typeColor?'on':''}"><span class="ic ${CCLS[v]}" style="width:22px;height:22px;border-radius:7px;vertical-align:middle;display:inline-grid"></span> ${l}</button>`).join('')}</div>`);
+    h += `<button class="save nap" data-act="saveType">Crea</button>`;
+    $('#sheet').innerHTML = h; return;
+  }
+
   const meta = {bottle:['Biberon','bot','bottle'], pump:['Tiralatte','pump','drop']}[k];
   h += `<h2><span class="ic ${meta[1]}">${I[meta[2]]}</span>${s.edit ? 'Modifica ' + meta[0].toLowerCase() : meta[0]}</h2>`;
   h += s.edit ? field('Quando', dt('custom', s.custom)) : whenField('Quando');
@@ -931,6 +1060,8 @@ function startEdit(it){
     const cfg = S.set.meds[it.e.name] || {};
     SH = {kind:'farmaco', edit:it, tm:'custom', custom:localInput(it.e.t), name:it.e.name, dose:it.e.dose||'',
           remOn:!!cfg.on, remMode:cfg.mode||'daily', remTime:cfg.time||'09:00', remHours:cfg.hours||8};
+  } else if (it.kind === 'custom'){
+    SH = {kind:'custom', edit:it, ctype:it.e.ctype, tm:'custom', custom:localInput(it.e.t), val:(it.e.val!=null?it.e.val:''), note:it.e.note||''};
   } else {
     const e = it.e;
     SH = {kind: it.kind==='pump' ? 'pump' : 'bottle', edit:it, tm:'custom', custom:localInput(e.t),
@@ -952,8 +1083,22 @@ $('#sheet').addEventListener('click', async e => {
     }
     if (b.dataset.k === 'theme'){ S.set.theme = b.dataset.v; persistSet(); applyTheme(); drawSheet(); return; }
     if (b.dataset.k === 'alarmMode'){ S.set.alarmMode = b.dataset.v; persistSet(); reschedule(); drawSheet(); return; }
+    if (b.dataset.step === 'pumpHours'){ const d=Number(b.dataset.d); S.set.pumpHours=Math.min(12,Math.max(1,pumpH()+d)); persistSet(); reschedule(); drawSheet(); return; }
+    if (b.dataset.qtog){ const key=b.dataset.qtog; let q=quickKeys(); q = q.includes(key) ? q.filter(x=>x!==key) : [...q,key]; S.set.quick=q; persistSet(); sig=''; drawSheet(); return; }
+    if (b.dataset.qmove){ const key=b.dataset.qmove, dir=Number(b.dataset.dir); let q=quickKeys(); const i=q.indexOf(key), j=i+dir; if(i>=0&&j>=0&&j<q.length){ [q[i],q[j]]=[q[j],q[i]]; S.set.quick=q; persistSet(); sig=''; drawSheet(); } return; }
+    if (b.dataset.deltype){
+      const id=b.dataset.deltype, def=ctypeDef(id);
+      const removed=S.entries.filter(e=>e.type==='custom'&&e.ctype===id);
+      S.set.customTypes=ctypes().filter(c=>c.id!==id);
+      S.set.quick=quickKeys().filter(k=>k!=='custom:'+id);
+      S.entries=S.entries.filter(e=>!(e.type==='custom'&&e.ctype===id));
+      persistSet(); persist(); reschedule(); mirror(); sig=''; drawSheet(); render();
+      toast('Dato eliminato', 'Annulla', ()=>{ if(def) S.set.customTypes.push(def); removed.forEach(e=>S.entries.push(e)); S.entries.sort((a,b)=>a.t-b.t); persistSet(); persist(); mirror(); sig=''; drawSheet(); render(); });
+      return;
+    }
+    if (b.dataset.act === 'newType'){ openSheet('newType', {_parent:'settings'}); return; }
     if (b.dataset.act === 'tutorial'){ closeSheet(); showTutorial(); return; }
-    if (b.dataset.act === 'sync'){ openSheet('sync'); return; }
+    if (b.dataset.act === 'sync'){ openSheet('sync', {_parent:'settings'}); return; }
     if (b.dataset.act === 'ideas'){ openIdeas(); return; }
     if (b.dataset.act === 'supportAd'){ showSupportAd(); return; }
     if (b.closest('[data-soon]')){ toast('Arriva col prossimo aggiornamento'); return; }
@@ -982,7 +1127,7 @@ async function act(a){
   if (a === 'syncCreate'){
     toast('Collego…');
     try{
-      await window.PoppySync.signInAnon();
+      await window.PoppySync.signInIfNeeded();
       const r = await window.PoppySync.createBaby(S.set.babyName, S.entries, S.timer, S.sleep);
       SYNC.on=true; SYNC.babyId=r.babyId; SYNC.code=r.code; SYNC.last={}; S.entries.forEach(e=>SYNC.last[e.id]=e);
       S.set.sync={babyId:r.babyId, code:r.code}; persistSet(); startListen();
@@ -994,7 +1139,7 @@ async function act(a){
     const code=(s.joinCode||'').trim().toUpperCase(); if(!code) return toast('Inserisci un codice');
     toast('Collego…');
     try{
-      await window.PoppySync.signInAnon();
+      await window.PoppySync.signInIfNeeded();
       const babyId = await window.PoppySync.joinBaby(code);
       SYNC.on=true; SYNC.babyId=babyId; SYNC.code=code; S.set.sync={babyId, code}; persistSet(); startListen();
       drawSheet(); toast('Collegato!');
@@ -1053,6 +1198,27 @@ async function act(a){
     const d = await api('entries', entry);
     closeSheet(); toast('Farmaco salvato', 'Annulla', () => api('delete', {ids:[d.id]})); return;
   }
+  if (a === 'saveType'){
+    const name=(s.typeName||'').trim(); if(!name) return toast('Dai un nome al dato');
+    const def={id:uid(), name:name.slice(0,30), kind:(s.typeKind==='measure'?'measure':'event'),
+               unit:(s.typeKind==='measure'?(s.typeUnit||'').trim().slice(0,12):''),
+               icon:CICONS.includes(s.typeIcon)?s.typeIcon:'star', color:CCLS[s.typeColor]?s.typeColor:'teal'};
+    S.set.customTypes=[...ctypes(), def];
+    S.set.quick=[...quickKeys(), 'custom:'+def.id];
+    persistSet(); sig='';
+    openSheet('settings', {babyName:S.set.babyName}); render(); toast(name+' aggiunto');
+    return;
+  }
+  if (a === 'saveCustom'){
+    const def=ctypeDef(s.ctype); if(!def) return toast('Tipo non valido');
+    const t = s.edit ? fromInput(s.custom) : whenValue(); if(!t) return toast('Data non valida');
+    if (def.kind==='measure' && (s.val===''||s.val==null||isNaN(Number(s.val)))) return toast('Inserisci un valore');
+    const entry={type:'custom', t, ctype:s.ctype, val:def.kind==='measure'?Number(s.val):undefined,
+                 unit:def.kind==='measure'?(def.unit||undefined):undefined, note:(s.note||'').trim()||undefined};
+    if (s.edit){ const {type, ...p}=entry; await api('update', {patches:[{id:s.edit.e.id, ...p}]}); closeSheet(); toast('Modificato'); return; }
+    const d = await api('entries', entry);
+    closeSheet(); toast(def.name+' salvato', 'Annulla', ()=>api('delete',{ids:[d.id]})); return;
+  }
   if (a === 'save'){
     const t = s.edit ? fromInput(s.custom) : whenValue();
     if (!t) return toast('Data non valida');
@@ -1096,7 +1262,7 @@ $('#pumpcard').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; buzz();
   if (b.dataset.pumptog !== undefined){
     S.set.remOn = !S.set.remOn;
-    if (S.set.remOn){ S.set.notif = true; const ok = await NOTIF.ensurePerm(); if (!ok) toast('Attiva le notifiche nelle impostazioni'); else toast('Promemoria attivi · ogni '+INTERVAL_H+' h'); }
+    if (S.set.remOn){ S.set.notif = true; const ok = await NOTIF.ensurePerm(); if (!ok) toast('Attiva le notifiche nelle impostazioni'); else toast('Promemoria attivi · ogni '+pumpH()+' h'); }
     else toast('Promemoria disattivati');
     persistSet(); reschedule(); renderPump();
   } else if (b.dataset.nighttog !== undefined){
@@ -1105,7 +1271,7 @@ $('#pumpcard').addEventListener('click', async e => {
     toast(S.set.nightMute ? 'Silenzioso di notte (22–7)' : 'Promemoria 24 h');
   }
 });
-document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { buzz(); openSheet(b.dataset.open); }));
+$('#quick').addEventListener('click', e => { const b=e.target.closest('[data-open]'); if(!b) return; buzz(); openSheet(b.dataset.open); });
 $('#tabs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   tab = b.dataset.tab;
@@ -1145,14 +1311,16 @@ function exportJSON(){
 }
 
 function exportCSV(){
-  const sep=';', head=['tipo','data','ora','fine','lato','durata_min','ml','latte','nome','dose','note'];
+  const sep=';', head=['tipo','data','ora','fine','lato','durata_min','ml','latte','nome','dose','categoria','valore','unita','note'];
   const ds = ms => { const d=new Date(ms); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
   const esc = v => { v=String(v==null?'':v); return /[;"\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
   const lines=[head.join(sep)];
   for (const e of [...S.entries].sort((a,b)=>a.t-b.t)){
     const dur = 'dur' in e ? e.dur/60 : ('end' in e ? (e.end-e.t)/60000 : '');
+    const cdef = e.type==='custom' ? (ctypeDef(e.ctype)||{}) : null;
     lines.push([e.type, ds(e.t), hm(e.t), 'end' in e ? hm(e.end):'', e.side||'',
-                dur===''?'':Math.round(dur*10)/10, e.ml??'', e.milk||'', e.name||'', e.dose||'', e.note||''].map(esc).join(sep));
+                dur===''?'':Math.round(dur*10)/10, e.ml??'', e.milk||'', e.name||'', e.dose||'',
+                cdef?(cdef.name||''):'', e.val??'', e.unit||'', e.note||''].map(esc).join(sep));
   }
   const blob = new Blob(['﻿'+lines.join('\n')], {type:'text/csv;charset=utf-8'});
   const url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -1174,15 +1342,17 @@ function toast(msg, action, fn){
 /* ---------- tutorial primo avvio ---------- */
 function showTutorial(){
   const steps = [
-    {icon:'heart', cls:'sx',  title:'Benvenuto in Poppy', text:'Il diario semplice di pappe, nanna e tiralatte. I dati restano sul telefono.'},
+    {icon:'heart', cls:'sx',  title:'Benvenuto in Poppy', text:'Il diario semplice di pappe, nanna, tiralatte e altro. I dati restano sul telefono.'},
     {icon:'heart', cls:'sx',  title:'Poppata al seno',     text:'Tocca SX o DX per avviare il timer. Puoi mettere in pausa, cambiare lato e chiudere la poppata.'},
-    {icon:'bottle',cls:'bot', title:'Registra tutto',      text:'Biberon, tiralatte, nanna e farmaci con un tocco, dai tasti rapidi.'},
-    {icon:'drop',  cls:'pump',title:'Promemoria',          text:'Attiva gli avvisi per il tiralatte (ogni 4 h) e per i farmaci, a orario fisso o a intervalli.'},
-    {icon:'gear',  cls:'man', title:'Personalizza',        text:'Dalla rotellina cambi nome del bimbo, tema e notifiche. Presto: sincronizzazione tra due genitori.'}
+    {icon:'bottle',cls:'bot', title:'Registra tutto',      text:'Biberon, tiralatte, nanna e farmaci con un tocco dai tasti rapidi, che puoi riordinare come vuoi.'},
+    {icon:'drop',  cls:'pump',title:'Promemoria',          text:'Attiva gli avvisi per il tiralatte (ogni '+pumpH()+' h) e per i farmaci. Scegli tra una notifica o una sveglia insistente.'},
+    {icon:'scale', cls:'nap', title:'Dati personalizzati',  text:'Aggiungi cosa vuoi tracciare — peso, bagnetto, pannolini — e sincronizza tutto con l\'altro genitore tramite un codice.'},
+    {icon:'star',  cls:'bot', title:'Sostieni Poppy',       text:'L\'app è gratuita. Se ti va, puoi sostenere il progetto guardando una breve pubblicità quando vuoi, dalle impostazioni.'}
   ];
   let i = 0;
   const el = document.createElement('div'); el.className = 'tut';
-  const finish = () => { S.set.tutorialSeen = true; persistSet(); el.remove(); };
+  const finish = () => { window._tutBack = null; S.set.tutorialSeen = true; persistSet(); el.remove(); };
+  window._tutBack = () => { if (i>0){ buzz(); i--; draw(); } else finish(); };
   const draw = () => {
     const s = steps[i], last = i === steps.length-1;
     el.innerHTML = `
@@ -1211,13 +1381,43 @@ render();
 if (!S.set.tutorialSeen) showTutorial();
 syncReconnect();
 setInterval(tick, 1000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden){ render(); reschedule(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden){ render(); reschedule(); syncReconnect(); } });
+
+/* ---------- tasto indietro Android ---------- */
+let _backExit = 0;
+function onBack(){
+  if (document.querySelector('.tut') && window._tutBack){ window._tutBack(); return; }
+  if (SH){
+    const parent = SH._parent;
+    buzz();
+    if (parent === 'settings') openSheet('settings', {babyName:S.set.babyName});
+    else if (parent) openSheet(parent);
+    else closeSheet();
+    return;
+  }
+  const n = Date.now();
+  if (n - _backExit < 2000){ const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App; if (A&&A.exitApp) A.exitApp(); }
+  else { _backExit = n; toast('Premi di nuovo per uscire'); }
+}
+(function registerBack(tries){
+  const A = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (A && A.addListener){ try{ A.addListener('backButton', onBack); }catch(e){} return; }
+  if ((tries||0) < 10) setTimeout(()=>registerBack((tries||0)+1), 400);
+})(0);
+
+/* ---------- stato connessione ---------- */
+function setNet(ok){ const d=$('#net'); if(d) d.classList.toggle('off', !ok); }
+window.setNet = setNet;
+function updateNet(){ if(!SYNC.on) setNet(navigator.onLine !== false); else if(navigator.onLine === false) setNet(false); }
+window.addEventListener('online', ()=>{ updateNet(); syncReconnect(); });
+window.addEventListener('offline', ()=>setNet(false));
+updateNet();
 </script>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, signInAnonymously, GoogleAuthProvider, signInWithCredential } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, collection, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, writeBatch, arrayUnion, arrayRemove, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, signInWithCredential } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, doc, collection, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, writeBatch, arrayUnion, arrayRemove, increment } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const cfg = {
   apiKey: "AIzaSyDlGm_vNf2xtBiaMt50zWsTw4XrTgxs6II",
@@ -1267,15 +1467,22 @@ const PS = {
   },
   listen(babyId, onEntries, onBaby){
     this.stop();
-    this._ue = onSnapshot(collection(db,'babies',babyId,'entries'), snap => { const arr=[]; snap.forEach(d=>arr.push(d.data())); onEntries(arr); });
-    this._ub = onSnapshot(doc(db,'babies',babyId), d => onBaby(d.exists()?d.data():null));
+    this._ue = onSnapshot(collection(db,'babies',babyId,'entries'),
+      snap => { const arr=[]; snap.forEach(d=>arr.push(d.data())); if(window.setNet) window.setNet(true); onEntries(arr); },
+      err => { if(window.setNet) window.setNet(false); });
+    this._ub = onSnapshot(doc(db,'babies',babyId), d => onBaby(d.exists()?d.data():null), err => {});
   },
   stop(){ if(this._ue){this._ue();this._ue=null;} if(this._ub){this._ub();this._ub=null;} },
   upsertEntry(babyId, e){ return setDoc(doc(db,'babies',babyId,'entries',e.id), clean(e)); },
   deleteEntry(babyId, id){ return deleteDoc(doc(db,'babies',babyId,'entries',id)); },
   updateBaby(babyId, patch){ return updateDoc(doc(db,'babies',babyId), clean(patch)); },
   myUid(){ return uid; },
-  async signInIfNeeded(){ if(!uid) await this.signInAnon(); return uid; },
+  async signInIfNeeded(){
+    if (uid) return uid;
+    try{ await new Promise(res=>{ const u=onAuthStateChanged(auth, ()=>{ u(); res(); }); setTimeout(res, 4000); }); }catch(e){}
+    if (auth && auth.currentUser){ uid = auth.currentUser.uid; return uid; }
+    await this.signInAnon(); return uid;
+  },
   listenIdeas(cb){ if(this._ui) this._ui(); this._ui = onSnapshot(collection(db,'ideas'), snap => { const a=[]; snap.forEach(d=>a.push({id:d.id, ...d.data()})); cb(a); }); },
   stopIdeas(){ if(this._ui){ this._ui(); this._ui=null; } },
   async addIdea(text){ await this.signInIfNeeded(); const ref=doc(collection(db,'ideas')); await setDoc(ref, { text:String(text).slice(0,200), createdBy:uid, votes:1, voters:[uid], createdAt:Date.now() }); },
@@ -1283,7 +1490,9 @@ const PS = {
 };
 try{
   const app = initializeApp(cfg);
-  auth = getAuth(app); db = getFirestore(app);
+  auth = getAuth(app);
+  try{ db = initializeFirestore(app, { localCache: persistentLocalCache({}) }); }
+  catch(e){ db = getFirestore(app); }
   PS.ready = true;
 }catch(e){ PS.ready = false; }
 window.PoppySync = PS;
