@@ -4,7 +4,12 @@ import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.MediaPlayer;
+import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -15,13 +20,17 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "PoppyAlarm")
 public class PoppyAlarmPlugin extends Plugin {
 
-  private PendingIntent broadcastPI(int id, String title, String body) {
+  private MediaPlayer preview;
+
+  private PendingIntent broadcastPI(int id, String title, String body, String sound, String feedback) {
     Context ctx = getContext();
     Intent i = new Intent(ctx, AlarmReceiver.class);
     i.setAction("it.venturini.poppy.ALARM_" + id);
     i.putExtra("id", id);
     i.putExtra("title", title == null ? "Promemoria" : title);
     i.putExtra("body", body == null ? "" : body);
+    i.putExtra("sound", sound == null ? "poppy_mel_carillon" : sound);
+    i.putExtra("feedback", feedback == null ? "both" : feedback);
     int flags = PendingIntent.FLAG_UPDATE_CURRENT;
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
     return PendingIntent.getBroadcast(ctx, id, i, flags);
@@ -35,10 +44,12 @@ public class PoppyAlarmPlugin extends Plugin {
     long at = atN == null ? 0L : atN;
     String title = call.getString("title", "Promemoria");
     String body = call.getString("body", "");
+    String sound = call.getString("sound", "poppy_mel_carillon");
+    String feedback = call.getString("feedback", "both");
     if (at <= 0) { call.reject("at mancante"); return; }
     try {
       AlarmManager am = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
-      PendingIntent op = broadcastPI(id, title, body);
+      PendingIntent op = broadcastPI(id, title, body, sound, feedback);
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
         Intent show = new Intent(getContext(), AlarmActivity.class);
         int sf = PendingIntent.FLAG_UPDATE_CURRENT;
@@ -60,9 +71,51 @@ public class PoppyAlarmPlugin extends Plugin {
     int id = idN == null ? 4001 : idN;
     try {
       AlarmManager am = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
-      am.cancel(broadcastPI(id, "", ""));
+      am.cancel(broadcastPI(id, "", "", "", ""));
     } catch (Exception e) {}
     call.resolve();
+  }
+
+  @PluginMethod
+  public void preview(final PluginCall call) {
+    final String sound = call.getString("sound", "poppy_mel_carillon");
+    new Handler(Looper.getMainLooper()).post(new Runnable() {
+      @Override public void run() {
+        stopPreviewInternal();
+        try {
+          Context ctx = getContext();
+          int rid = ctx.getResources().getIdentifier(sound, "raw", ctx.getPackageName());
+          if (rid == 0) rid = ctx.getResources().getIdentifier("poppy_mel_carillon", "raw", ctx.getPackageName());
+          if (rid == 0) { call.resolve(); return; }
+          preview = new MediaPlayer();
+          AudioAttributes attrs = new AudioAttributes.Builder()
+              .setUsage(AudioAttributes.USAGE_MEDIA)
+              .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+              .build();
+          preview.setAudioAttributes(attrs);
+          preview.setDataSource(ctx, Uri.parse("android.resource://" + ctx.getPackageName() + "/" + rid));
+          preview.setLooping(false);
+          preview.prepare();
+          preview.start();
+          new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            @Override public void run() { stopPreviewInternal(); }
+          }, 7000);
+        } catch (Exception e) {}
+        call.resolve();
+      }
+    });
+  }
+
+  @PluginMethod
+  public void stopPreview(PluginCall call) {
+    new Handler(Looper.getMainLooper()).post(new Runnable() {
+      @Override public void run() { stopPreviewInternal(); }
+    });
+    call.resolve();
+  }
+
+  private void stopPreviewInternal() {
+    try { if (preview != null) { preview.stop(); preview.release(); preview = null; } } catch (Exception e) { preview = null; }
   }
 
   @PluginMethod

@@ -17,8 +17,12 @@ public class AlarmReceiver extends BroadcastReceiver {
     int id = intent.getIntExtra("id", 4001);
     String title = intent.getStringExtra("title");
     String body = intent.getStringExtra("body");
+    String sound = intent.getStringExtra("sound");
+    String feedback = intent.getStringExtra("feedback");
     if (title == null) title = "Tiralatte";
     if (body == null) body = "È ora del tiralatte";
+    if (sound == null) sound = "poppy_mel_carillon";
+    if (feedback == null) feedback = "both";
 
     NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -35,6 +39,8 @@ public class AlarmReceiver extends BroadcastReceiver {
     full.putExtra("id", id);
     full.putExtra("title", title);
     full.putExtra("body", body);
+    full.putExtra("sound", sound);
+    full.putExtra("feedback", feedback);
     full.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
 
     int piFlags = PendingIntent.FLAG_UPDATE_CURRENT;

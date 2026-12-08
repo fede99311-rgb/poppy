@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.app.KeyguardManager;
 import android.app.NotificationManager;
 import android.content.Context;
+import android.content.res.Resources;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
@@ -27,6 +29,8 @@ public class AlarmActivity extends Activity {
   private Vibrator vib;
   private int id = 4001;
 
+  private int dp(float v){ return (int)(v * getResources().getDisplayMetrics().density); }
+
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
@@ -34,8 +38,12 @@ public class AlarmActivity extends Activity {
     id = getIntent().getIntExtra("id", 4001);
     String title = getIntent().getStringExtra("title");
     String body = getIntent().getStringExtra("body");
+    String sound = getIntent().getStringExtra("sound");
+    String feedback = getIntent().getStringExtra("feedback");
     if (title == null) title = "Tiralatte";
     if (body == null) body = "È ora del tiralatte";
+    if (sound == null || sound.length() == 0) sound = "poppy_mel_carillon";
+    if (feedback == null) feedback = "both"; // both | sound | vibe
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
       setShowWhenLocked(true);
@@ -53,8 +61,7 @@ public class AlarmActivity extends Activity {
     root.setOrientation(LinearLayout.VERTICAL);
     root.setGravity(Gravity.CENTER);
     root.setBackgroundColor(Color.parseColor("#17151c"));
-    int pad = (int) (28 * getResources().getDisplayMetrics().density);
-    root.setPadding(pad, pad, pad, pad);
+    root.setPadding(dp(28), dp(28), dp(28), dp(28));
 
     TextView t = new TextView(this);
     t.setText(title);
@@ -67,55 +74,74 @@ public class AlarmActivity extends Activity {
     s.setTextColor(Color.parseColor("#c9c2d6"));
     s.setTextSize(18);
     s.setGravity(Gravity.CENTER);
-    int sp = (int) (20 * getResources().getDisplayMetrics().density);
-    s.setPadding(0, sp, 0, sp * 2);
+    s.setPadding(0, dp(18), 0, dp(40));
 
     Button stop = new Button(this);
     stop.setText("Ferma");
     stop.setTextSize(22);
     stop.setAllCaps(false);
     stop.setTextColor(Color.WHITE);
-    stop.setBackgroundColor(Color.parseColor("#9a7fdc"));
-    int bp = (int) (18 * getResources().getDisplayMetrics().density);
-    stop.setPadding(bp, bp, bp, bp);
+    GradientDrawable bg = new GradientDrawable();
+    bg.setColor(Color.parseColor("#9a7fdc"));
+    bg.setCornerRadius(dp(20));
+    stop.setBackground(bg);
+    stop.setPadding(dp(20), dp(20), dp(20), dp(20));
     stop.setOnClickListener(new View.OnClickListener() {
       @Override public void onClick(View v) { stopAll(); finish(); }
     });
 
     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    lp.topMargin = dp(10);
+    lp.leftMargin = dp(10);
+    lp.rightMargin = dp(10);
+
     root.addView(t);
     root.addView(s);
     root.addView(stop, lp);
     setContentView(root);
 
-    startAlarm();
+    boolean playSound = !"vibe".equals(feedback);
+    boolean doVibe = !"sound".equals(feedback);
+    if (playSound) startSound(sound);
+    if (doVibe) startVibe();
   }
 
-  private void startAlarm() {
+  private int rawId(String name){
+    try { return getResources().getIdentifier(name, "raw", getPackageName()); }
+    catch (Exception e) { return 0; }
+  }
+
+  private void startSound(String sound) {
     try {
       AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
       if (am != null) {
         int max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM);
         am.setStreamVolume(AudioManager.STREAM_ALARM, max, 0);
       }
+      int rid = rawId(sound);
+      if (rid == 0) rid = rawId("poppy_mel_carillon");
+      if (rid == 0) return;
       mp = new MediaPlayer();
       AudioAttributes attrs = new AudioAttributes.Builder()
           .setUsage(AudioAttributes.USAGE_ALARM)
-          .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+          .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
           .build();
       mp.setAudioAttributes(attrs);
-      Uri uri = Uri.parse("android.resource://" + getPackageName() + "/raw/poppy_alarm");
+      Uri uri = Uri.parse("android.resource://" + getPackageName() + "/" + rid);
       mp.setDataSource(this, uri);
       mp.setLooping(true);
       mp.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
       mp.prepare();
       mp.start();
     } catch (Exception e) {}
+  }
+
+  private void startVibe() {
     try {
       vib = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
       if (vib != null) {
-        long[] pattern = {0, 700, 500, 700, 500};
+        long[] pattern = {0, 500, 900};
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
           vib.vibrate(VibrationEffect.createWaveform(pattern, 0));
         } else {
