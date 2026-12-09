@@ -53,16 +53,25 @@ public class PoppyAlarmPlugin extends Plugin {
     try {
       AlarmManager am = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
       PendingIntent op = broadcastPI(id, title, body, sound, feedback, volume);
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+      boolean canExact = true;
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        canExact = am.canScheduleExactAlarms();
+      }
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && canExact) {
         Intent show = new Intent(getContext(), AlarmActivity.class);
         int sf = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) sf |= PendingIntent.FLAG_IMMUTABLE;
         PendingIntent showPI = PendingIntent.getActivity(getContext(), id, show, sf);
         am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, showPI), op);
-      } else {
+      } else if (canExact) {
         am.setExact(AlarmManager.RTC_WAKEUP, at, op);
+      } else {
+        // Permesso "Allarmi e promemoria" non concesso: fallback inesatto ma che sveglia comunque
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, op);
       }
-      call.resolve();
+      JSObject ret = new JSObject();
+      ret.put("exact", canExact);
+      call.resolve(ret);
     } catch (Exception e) {
       call.reject(e.getMessage() == null ? "errore" : e.getMessage());
     }
