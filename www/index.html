@@ -295,12 +295,318 @@ const SEED_RAW = /*__SEED__*/[];
 
 let S = {entries:[], timer:null, sleep:null, offset:0,
   set:{remOn:true, nightMute:false, notif:true, alarmMode:'notifica', babyName:'Tommi', theme:'auto', feedCollapsed:false, meds:{}, tutorialSeen:false, sync:null,
-       pumpHours:4, quick:['bottle','pump','nap','farmaco'], customTypes:[], alarmSound:'poppy_mel_carillon', alarmFeedback:'both', alarmVolume:80}};
-const MELODIES = [['poppy_mel_carillon','Carillon'],['poppy_mel_marimba','Marimba'],['poppy_mel_arpa','Arpa'],['poppy_alarm','Allarme (forte)']];
+       pumpHours:4, quick:['bottle','pump','nap','farmaco'], customTypes:[], alarmSound:'poppy_mel_carillon', alarmFeedback:'both', alarmVolume:80, lang:'auto'}};
 const pumpH = () => Math.max(1, (S.set && +S.set.pumpHours) || 4);
+
+/* ====== i18n ====== */
+const LANGS = ['it','en','es','fr','de','pt'];
+const LOCALE = {it:'it-IT', en:'en-GB', es:'es-ES', fr:'fr-FR', de:'de-DE', pt:'pt-PT'};
+const LANGNAMES = [['auto','__lang_auto'],['it','Italiano'],['en','English'],['es','Español'],['fr','Français'],['de','Deutsch'],['pt','Português']];
+function resolveLang(){
+  const pref = (S.set && S.set.lang) || 'auto';
+  if (pref !== 'auto' && LANGS.includes(pref)) return pref;
+  const nav = ((navigator.languages && navigator.languages[0]) || navigator.language || 'en').slice(0,2).toLowerCase();
+  return LANGS.includes(nav) ? nav : 'en';
+}
+let LANG = 'it';
+function T(k){
+  const o = STR[k];
+  let s = o ? (o[LANG] ?? o.en ?? o.it) : k;
+  if (s == null) s = k;
+  if (arguments.length > 1){ const a = arguments; s = s.replace(/\{(\d+)\}/g, (m,i)=>a[1+ (+i)] ?? ''); }
+  return s;
+}
+function setLang(){ LANG = resolveLang(); try{ document.documentElement.lang = LANG; }catch(e){} }
+const locale = () => LOCALE[LANG] || 'en-GB';
+function sideFull(side){ return side==='sx'?T('side_left'):side==='dx'?T('side_right'):T('side_both'); }
+function sideShort(side){ return side==='sx'?T('sh_left'):side==='dx'?T('sh_right'):sideFull(side); }
+function melodies(){ return [['poppy_mel_carillon',T('mel_carillon')],['poppy_mel_marimba','Marimba'],['poppy_mel_arpa',T('mel_harp')],['poppy_alarm',T('mel_alarm')]]; }
+function ccolors(){ return [['teal',T('col_green')],['purple',T('col_purple')],['blue',T('col_blue')],['orange',T('col_orange')],['pink',T('col_pink')]]; }
+
+const STR = {
+  hdr_diary:{it:"Diario pappe",en:"Feeding diary",es:"Diario del bebé",fr:"Journal de bébé",de:"Baby-Tagebuch",pt:"Diário do bebê"},
+  side_left:{it:"Sinistra",en:"Left",es:"Izquierda",fr:"Gauche",de:"Links",pt:"Esquerda"},
+  side_right:{it:"Destra",en:"Right",es:"Derecha",fr:"Droite",de:"Rechts",pt:"Direita"},
+  side_both:{it:"Entrambi",en:"Both",es:"Ambos",fr:"Les deux",de:"Beide",pt:"Ambos"},
+  sh_left:{it:"SX",en:"L",es:"IZQ",fr:"G",de:"L",pt:"E"},
+  sh_right:{it:"DX",en:"R",es:"DER",fr:"D",de:"R",pt:"D"},
+  feed_inprogress:{it:"Poppata in corso",en:"Feeding in progress",es:"Toma en curso",fr:"Tétée en cours",de:"Stillmahlzeit läuft",pt:"Mamada em curso"},
+  pause:{it:"Pausa",en:"Pause",es:"Pausa",fr:"Pause",de:"Pause",pt:"Pausa"},
+  switch_to:{it:"Passa a {0}",en:"Switch to {0}",es:"Cambiar a {0}",fr:"Passer à {0}",de:"Zu {0} wechseln",pt:"Mudar para {0}"},
+  end_short:{it:"Fine",en:"End",es:"Fin",fr:"Fin",de:"Ende",pt:"Fim"},
+  cancel_side:{it:"Annulla questo lato",en:"Cancel this side",es:"Cancelar este lado",fr:"Annuler ce côté",de:"Diese Seite abbrechen",pt:"Cancelar este lado"},
+  feed_paused:{it:"Poppata in pausa",en:"Feeding paused",es:"Toma en pausa",fr:"Tétée en pause",de:"Mahlzeit pausiert",pt:"Mamada em pausa"},
+  resume:{it:"Riprendi {0}",en:"Resume {0}",es:"Reanudar {0}",fr:"Reprendre {0}",de:"{0} fortsetzen",pt:"Retomar {0}"},
+  end_feed:{it:"Fine poppata",en:"End feeding",es:"Terminar toma",fr:"Terminer la tétée",de:"Mahlzeit beenden",pt:"Terminar mamada"},
+  start_here:{it:"Inizia qui",en:"Start here",es:"Empieza aquí",fr:"Commencez ici",de:"Hier starten",pt:"Comece aqui"},
+  start_lc:{it:"avvia",en:"start",es:"iniciar",fr:"démarrer",de:"starten",pt:"iniciar"},
+  continue_feed:{it:"Continua la poppata delle {0} ({1})",en:"Continue the {0} feeding ({1})",es:"Continuar la toma de las {0} ({1})",fr:"Continuer la tétée de {0} ({1})",de:"Mahlzeit von {0} fortsetzen ({1})",pt:"Continuar a mamada das {0} ({1})"},
+  start_side:{it:"Avvia {0}",en:"Start {0}",es:"Iniciar {0}",fr:"Démarrer {0}",de:"{0} starten",pt:"Iniciar {0}"},
+  next_feed:{it:"Prossima poppata",en:"Next feeding",es:"Próxima toma",fr:"Prochaine tétée",de:"Nächste Mahlzeit",pt:"Próxima mamada"},
+  start_from:{it:"Inizia dalla {0}",en:"Start on the {0}",es:"Empieza por la {0}",fr:"Commencez à {0}",de:"Beginne mit {0}",pt:"Comece pela {0}"},
+  no_meal:{it:"Nessun pasto registrato",en:"No feeding logged yet",es:"Sin tomas registradas",fr:"Aucun repas enregistré",de:"Noch keine Mahlzeit",pt:"Nenhuma refeição registrada"},
+  sleeping_since:{it:"Dorme dalle {0}",en:"Sleeping since {0}",es:"Durmiendo desde las {0}",fr:"Dort depuis {0}",de:"Schläft seit {0}",pt:"Dormindo desde {0}"},
+  woke_up:{it:"Si è svegliato",en:"Woke up",es:"Se despertó",fr:"Réveillé",de:"Aufgewacht",pt:"Acordou"},
+  last_pump_lbl:{it:"Ultima tirata",en:"Last pumping",es:"Última extracción",fr:"Dernière expression",de:"Letztes Abpumpen",pt:"Última extração"},
+  no_pump:{it:"Nessuna tirata",en:"No pumping yet",es:"Sin extracciones",fr:"Aucune expression",de:"Noch nicht",pt:"Nenhuma extração"},
+  notif_off:{it:"Notifiche spente",en:"Notifications off",es:"Notificaciones apagadas",fr:"Notifications désactivées",de:"Benachrichtigungen aus",pt:"Notificações desligadas"},
+  reminders_off:{it:"Promemoria spenti",en:"Reminders off",es:"Recordatorios apagados",fr:"Rappels désactivés",de:"Erinnerungen aus",pt:"Lembretes desligados"},
+  reminder_every:{it:"Promemoria ogni {0} h",en:"Reminder every {0} h",es:"Recordatorio cada {0} h",fr:"Rappel toutes les {0} h",de:"Erinnerung alle {0} Std.",pt:"Lembrete a cada {0} h"},
+  silent_suffix:{it:" · silenzioso 22–7",en:" · silent 10pm–7am",es:" · silencio 22–7",fr:" · silencieux 22h–7h",de:" · leise 22–7",pt:" · silencioso 22–7"},
+  next_reminder_in:{it:"Prossimo promemoria tra {0}",en:"Next reminder in {0}",es:"Próximo recordatorio en {0}",fr:"Prochain rappel dans {0}",de:"Nächste Erinnerung in {0}",pt:"Próximo lembrete em {0}"},
+  overdue_by:{it:"In ritardo di {0}",en:"Overdue by {0}",es:"Atrasado {0}",fr:"En retard de {0}",de:"Überfällig um {0}",pt:"Atrasado {0}"},
+  feed_total:{it:"Totale poppata {0}",en:"Total feeding {0}",es:"Toma total {0}",fr:"Tétée totale {0}",de:"Mahlzeit gesamt {0}",pt:"Mamada total {0}"},
+  started_at:{it:"iniziata alle {0}",en:"started at {0}",es:"empezó a las {0}",fr:"commencée à {0}",de:"begonnen um {0}",pt:"começou às {0}"},
+  paused_sofar:{it:"In pausa · finora {0} di poppata",en:"Paused · {0} so far",es:"En pausa · {0} hasta ahora",fr:"En pause · {0} jusqu'ici",de:"Pausiert · bisher {0}",pt:"Em pausa · {0} até agora"},
+  last_meal_at:{it:"Ultimo pasto {0} · alle {1}",en:"Last feeding {0} · at {1}",es:"Última toma {0} · a las {1}",fr:"Dernier repas {0} · à {1}",de:"Letzte Mahlzeit {0} · um {1}",pt:"Última refeição {0} · às {1}"},
+  ago_now:{it:"adesso",en:"now",es:"ahora",fr:"maintenant",de:"jetzt",pt:"agora"},
+  ago_suffix:{it:"{0} fa",en:"{0} ago",es:"hace {0}",fr:"il y a {0}",de:"vor {0}",pt:"há {0}"},
+  today:{it:"Oggi",en:"Today",es:"Hoy",fr:"Aujourd'hui",de:"Heute",pt:"Hoje"},
+  yesterday:{it:"Ieri",en:"Yesterday",es:"Ayer",fr:"Hier",de:"Gestern",pt:"Ontem"},
+  q_bottle:{it:"Biberon",en:"Bottle",es:"Biberón",fr:"Biberon",de:"Fläschchen",pt:"Mamadeira"},
+  q_pump:{it:"Tiralatte",en:"Pump",es:"Extractor",fr:"Tire-lait",de:"Abpumpen",pt:"Extração"},
+  q_nap:{it:"Nanna",en:"Sleep",es:"Siesta",fr:"Dodo",de:"Schlaf",pt:"Soninho"},
+  q_meds:{it:"Farmaci",en:"Meds",es:"Medicinas",fr:"Médicaments",de:"Medikamente",pt:"Remédios"},
+  q_add:{it:"Aggiungi",en:"Add",es:"Añadir",fr:"Ajouter",de:"Hinzufügen",pt:"Adicionar"},
+  stat_meals:{it:"pasti",en:"feeds",es:"tomas",fr:"repas",de:"Mahlz.",pt:"refeições"},
+  stat_breast:{it:"al seno",en:"breast",es:"al pecho",fr:"au sein",de:"Stillen",pt:"peito"},
+  stat_bottle:{it:"ml biber.",en:"ml bottle",es:"ml biber.",fr:"ml biberon",de:"ml Fläsch.",pt:"ml mamad."},
+  stat_nap:{it:"nanna",en:"sleep",es:"siesta",fr:"dodo",de:"Schlaf",pt:"soninho"},
+  stat_pumped:{it:"ml tirati",en:"ml pumped",es:"ml extr.",fr:"ml exprimés",de:"ml abgep.",pt:"ml extr."},
+  tab_feed:{it:"Pasti e nanna",en:"Feeds & sleep",es:"Tomas y siesta",fr:"Repas et dodo",de:"Essen & Schlaf",pt:"Refeições e sono"},
+  tab_pump:{it:"Latte tirato",en:"Pumped milk",es:"Leche extraída",fr:"Lait exprimé",de:"Abgepumpt",pt:"Leite extraído"},
+  tab_other:{it:"Altro",en:"Other",es:"Otros",fr:"Autre",de:"Weitere",pt:"Outros"},
+  nothing_here:{it:"Ancora niente qui",en:"Nothing here yet",es:"Nada aquí todavía",fr:"Rien ici pour l'instant",de:"Noch nichts hier",pt:"Nada aqui ainda"},
+  w_breast:{it:"seno",en:"breast",es:"pecho",fr:"sein",de:"Stillen",pt:"peito"},
+  w_dose:{it:"dose",en:"dose",es:"dosis",fr:"dose",de:"Dosis",pt:"dose"},
+  w_doses:{it:"dosi",en:"doses",es:"dosis",fr:"doses",de:"Dosen",pt:"doses"},
+  w_entry:{it:"voce",en:"entry",es:"entrada",fr:"entrée",de:"Eintrag",pt:"entrada"},
+  w_entries:{it:"voci",en:"entries",es:"entradas",fr:"entrées",de:"Einträge",pt:"entradas"},
+  r_breast:{it:"Seno",en:"Breast",es:"Pecho",fr:"Sein",de:"Stillen",pt:"Peito"},
+  milk_formula_lc:{it:"artificiale",en:"formula",es:"de fórmula",fr:"artificiel",de:"künstlich",pt:"fórmula"},
+  milk_breast_lc:{it:"latte materno",en:"breast milk",es:"leche materna",fr:"lait maternel",de:"Muttermilch",pt:"leite materno"},
+  w_med:{it:"Farmaco",en:"Med",es:"Medicina",fr:"Médicament",de:"Medikament",pt:"Remédio"},
+  given:{it:"Somministrato",en:"Given",es:"Administrado",fr:"Donné",de:"Gegeben",pt:"Administrado"},
+  recorded:{it:"Registrato",en:"Recorded",es:"Registrado",fr:"Enregistré",de:"Erfasst",pt:"Registrado"},
+  data_default:{it:"Dato",en:"Entry",es:"Dato",fr:"Donnée",de:"Wert",pt:"Dado"},
+  since_prev:{it:"{0} dal pasto prima",en:"{0} since last feed",es:"{0} desde la toma anterior",fr:"{0} depuis le repas précédent",de:"{0} seit der letzten Mahlzeit",pt:"{0} desde a refeição anterior"},
+  slept_gap:{it:"dormito {0}",en:"slept {0}",es:"durmió {0}",fr:"dormi {0}",de:"geschlafen {0}",pt:"dormiu {0}"},
+  set_title:{it:"Impostazioni",en:"Settings",es:"Ajustes",fr:"Réglages",de:"Einstellungen",pt:"Definições"},
+  baby_name:{it:"Nome del bambino",en:"Baby's name",es:"Nombre del bebé",fr:"Prénom du bébé",de:"Name des Babys",pt:"Nome do bebê"},
+  notifications:{it:"Notifiche",en:"Notifications",es:"Notificaciones",fr:"Notifications",de:"Benachrichtigungen",pt:"Notificações"},
+  notif_sub:{it:"Promemoria tiralatte e farmaci",en:"Pumping & meds reminders",es:"Recordatorios de extractor y medicinas",fr:"Rappels tire-lait et médicaments",de:"Erinnerungen fürs Abpumpen und Medikamente",pt:"Lembretes de extração e remédios"},
+  alert_type:{it:"Tipo di avviso",en:"Alert type",es:"Tipo de aviso",fr:"Type d'alerte",de:"Hinweistyp",pt:"Tipo de aviso"},
+  alert_notif:{it:"Notifica",en:"Notification",es:"Notificación",fr:"Notification",de:"Benachrichtigung",pt:"Notificação"},
+  alert_alarm:{it:"Sveglia",en:"Alarm",es:"Alarma",fr:"Réveil",de:"Wecker",pt:"Alarme"},
+  alarm_hint:{it:"La sveglia suona a tutto schermo, a volume allarme e con vibrazione — anche se il telefono è silenzioso o bloccato — finché non premi «Ferma».",en:"The alarm rings full-screen, at alarm volume and with vibration — even if the phone is silent or locked — until you tap «Stop».",es:"La alarma suena a pantalla completa, a volumen de alarma y con vibración —incluso con el teléfono en silencio o bloqueado— hasta que pulsas «Parar».",fr:"Le réveil sonne en plein écran, au volume d'alarme et avec vibration — même si le téléphone est silencieux ou verrouillé — jusqu'à ce que vous appuyiez sur «Arrêter».",de:"Der Wecker klingelt im Vollbild, in Weckerlautstärke und mit Vibration — auch wenn das Telefon stumm oder gesperrt ist — bis du auf «Stopp» tippst.",pt:"O alarme toca em tela cheia, no volume de alarme e com vibração — mesmo com o telefone no silencioso ou bloqueado — até você tocar em «Parar»."},
+  melody_label:{it:"Melodia (tocca per ascoltare)",en:"Melody (tap to preview)",es:"Melodía (toca para oír)",fr:"Mélodie (touchez pour écouter)",de:"Melodie (zum Anhören tippen)",pt:"Melodia (toque para ouvir)"},
+  mel_carillon:{it:"Carillon",en:"Music box",es:"Carillón",fr:"Carillon",de:"Spieluhr",pt:"Caixa de música"},
+  mel_harp:{it:"Arpa",en:"Harp",es:"Arpa",fr:"Harpe",de:"Harfe",pt:"Harpa"},
+  mel_alarm:{it:"Allarme (forte)",en:"Alarm (loud)",es:"Alarma (fuerte)",fr:"Alarme (forte)",de:"Alarm (laut)",pt:"Alarme (forte)"},
+  feedback_label:{it:"Feedback",en:"Feedback",es:"Respuesta",fr:"Retour",de:"Rückmeldung",pt:"Resposta"},
+  fb_both:{it:"Suono + vibr.",en:"Sound + vib.",es:"Sonido + vibr.",fr:"Son + vibr.",de:"Ton + Vibr.",pt:"Som + vibr."},
+  fb_sound:{it:"Solo suono",en:"Sound only",es:"Solo sonido",fr:"Son seul",de:"Nur Ton",pt:"Só som"},
+  fb_vibe:{it:"Solo vibr.",en:"Vibration",es:"Solo vibr.",fr:"Vibration",de:"Nur Vibr.",pt:"Só vibr."},
+  alarm_volume:{it:"Volume sveglia",en:"Alarm volume",es:"Volumen de alarma",fr:"Volume du réveil",de:"Weckerlautstärke",pt:"Volume do alarme"},
+  test_alarm:{it:"Prova la sveglia (tra 10 s)",en:"Test alarm (in 10 s)",es:"Probar alarma (en 10 s)",fr:"Tester le réveil (dans 10 s)",de:"Wecker testen (in 10 s)",pt:"Testar alarme (em 10 s)"},
+  pump_every:{it:"Promemoria tiralatte · ogni",en:"Pumping reminder · every",es:"Recordatorio extractor · cada",fr:"Rappel tire-lait · toutes les",de:"Abpump-Erinnerung · alle",pt:"Lembrete de extração · a cada"},
+  unit_hour:{it:"ora",en:"hour",es:"hora",fr:"heure",de:"Std.",pt:"hora"},
+  unit_hours:{it:"ore",en:"hours",es:"horas",fr:"heures",de:"Std.",pt:"horas"},
+  theme:{it:"Tema",en:"Theme",es:"Tema",fr:"Thème",de:"Design",pt:"Tema"},
+  theme_auto:{it:"Auto",en:"Auto",es:"Auto",fr:"Auto",de:"Auto",pt:"Auto"},
+  theme_light:{it:"Chiaro",en:"Light",es:"Claro",fr:"Clair",de:"Hell",pt:"Claro"},
+  theme_dark:{it:"Scuro",en:"Dark",es:"Oscuro",fr:"Sombre",de:"Dunkel",pt:"Escuro"},
+  language:{it:"Lingua",en:"Language",es:"Idioma",fr:"Langue",de:"Sprache",pt:"Idioma"},
+  __lang_auto:{it:"Automatica (telefono)",en:"Automatic (phone)",es:"Automático (teléfono)",fr:"Automatique (téléphone)",de:"Automatisch (Telefon)",pt:"Automático (telefone)"},
+  home_buttons:{it:"Tasti in homepage",en:"Home buttons",es:"Botones de inicio",fr:"Boutons d'accueil",de:"Start-Buttons",pt:"Botões iniciais"},
+  custom_data:{it:"Dati personalizzati",en:"Custom data",es:"Datos personalizados",fr:"Données personnalisées",de:"Eigene Daten",pt:"Dados personalizados"},
+  add_data:{it:"Aggiungi un dato…",en:"Add a tracker…",es:"Añadir un dato…",fr:"Ajouter une donnée…",de:"Daten hinzufügen…",pt:"Adicionar um dado…"},
+  add_data_sub:{it:"Es. peso, bagnetto, pannolino",en:"E.g. weight, bath, diaper",es:"Ej. peso, baño, pañal",fr:"Ex. poids, bain, couche",de:"z.B. Gewicht, Bad, Windel",pt:"Ex. peso, banho, fralda"},
+  review_tutorial:{it:"Rivedi il tutorial",en:"Replay tutorial",es:"Ver el tutorial",fr:"Revoir le tutoriel",de:"Tutorial ansehen",pt:"Rever o tutorial"},
+  how_to_use:{it:"Come si usa Poppy",en:"How Poppy works",es:"Cómo funciona Poppy",fr:"Comment ça marche",de:"So funktioniert Poppy",pt:"Como usar o Poppy"},
+  med_reminders:{it:"Promemoria farmaci",en:"Med reminders",es:"Recordatorios de medicinas",fr:"Rappels médicaments",de:"Medikamenten-Erinnerungen",pt:"Lembretes de remédios"},
+  every_day_at:{it:"ogni giorno alle {0}",en:"every day at {0}",es:"cada día a las {0}",fr:"chaque jour à {0}",de:"täglich um {0}",pt:"todo dia às {0}"},
+  every_h:{it:"ogni {0} h",en:"every {0} h",es:"cada {0} h",fr:"toutes les {0} h",de:"alle {0} Std.",pt:"a cada {0} h"},
+  sync_sect:{it:"Sincronizzazione",en:"Sync",es:"Sincronización",fr:"Synchronisation",de:"Sync",pt:"Sincronização"},
+  sync_with:{it:"Sincronizza con l'altro genitore",en:"Sync with the other parent",es:"Sincroniza con el otro padre",fr:"Synchroniser avec l'autre parent",de:"Mit dem anderen Elternteil syncen",pt:"Sincronizar com o outro pai/mãe"},
+  sync_linked:{it:"Collegato · codice {0}",en:"Linked · code {0}",es:"Vinculado · código {0}",fr:"Lié · code {0}",de:"Verbunden · Code {0}",pt:"Ligado · código {0}"},
+  sync_same_baby:{it:"Stesso bambino su due telefoni",en:"Same baby on two phones",es:"Mismo bebé en dos teléfonos",fr:"Même bébé sur deux téléphones",de:"Dasselbe Baby auf zwei Handys",pt:"Mesmo bebê em dois telefones"},
+  community:{it:"Community",en:"Community",es:"Comunidad",fr:"Communauté",de:"Community",pt:"Comunidade"},
+  ideas_space:{it:"Spazio idee",en:"Ideas",es:"Ideas",fr:"Idées",de:"Ideen",pt:"Ideias"},
+  ideas_sub:{it:"Suggerisci e vota i miglioramenti",en:"Suggest and vote on improvements",es:"Sugiere y vota mejoras",fr:"Proposez et votez des améliorations",de:"Verbesserungen vorschlagen und abstimmen",pt:"Sugira e vote melhorias"},
+  support_ad:{it:"Supporta con una pubblicità",en:"Support with an ad",es:"Apoya con un anuncio",fr:"Soutenir avec une pub",de:"Mit Werbung unterstützen",pt:"Apoiar com um anúncio"},
+  support_ad_sub:{it:"Guarda un annuncio per sostenere l'app",en:"Watch an ad to support the app",es:"Mira un anuncio para apoyar la app",fr:"Regardez une pub pour soutenir l'app",de:"Schau eine Werbung zur Unterstützung",pt:"Assista a um anúncio para apoiar"},
+  done:{it:"Fatto",en:"Done",es:"Hecho",fr:"Terminé",de:"Fertig",pt:"Concluído"},
+  sync_title:{it:"Sincronizza",en:"Sync",es:"Sincronizar",fr:"Synchroniser",de:"Synchronisieren",pt:"Sincronizar"},
+  need_net_long:{it:"La sincronizzazione richiede una connessione a internet. Riprova quando sei online.",en:"Sync needs an internet connection. Try again when you're online.",es:"La sincronización necesita conexión a internet. Inténtalo cuando estés en línea.",fr:"La synchronisation nécessite une connexion internet. Réessayez une fois en ligne.",de:"Die Synchronisierung benötigt eine Internetverbindung. Versuche es erneut, wenn du online bist.",pt:"A sincronização precisa de conexão à internet. Tente novamente quando estiver online."},
+  close:{it:"Chiudi",en:"Close",es:"Cerrar",fr:"Fermer",de:"Schließen",pt:"Fechar"},
+  share_code_lbl:{it:"Codice di condivisione",en:"Sharing code",es:"Código para compartir",fr:"Code de partage",de:"Freigabe-Code",pt:"Código de partilha"},
+  share_code_hint:{it:"Condividi questo codice con l'altro genitore: dalla sua app, Impostazioni → Sincronizza → «Inserisci codice».",en:"Share this code with the other parent: in their app, Settings → Sync → «Enter a code».",es:"Comparte este código con el otro padre: en su app, Ajustes → Sincronizar → «Introduce un código».",fr:"Partagez ce code avec l'autre parent : dans son app, Réglages → Synchroniser → «Saisir un code».",de:"Teile diesen Code mit dem anderen Elternteil: in dessen App, Einstellungen → Sync → «Code eingeben».",pt:"Compartilhe este código com o outro pai/mãe: no app dele(a), Definições → Sincronizar → «Inserir código»."},
+  unlink_phone:{it:"Scollega questo telefono",en:"Unlink this phone",es:"Desvincular este teléfono",fr:"Dissocier ce téléphone",de:"Dieses Telefon trennen",pt:"Desligar este telefone"},
+  sync_intro:{it:"Collega due telefoni allo stesso bambino: le voci restano sincronizzate.",en:"Link two phones to the same baby: entries stay in sync.",es:"Vincula dos teléfonos al mismo bebé: las entradas se sincronizan.",fr:"Reliez deux téléphones au même bébé : les entrées restent synchronisées.",de:"Verbinde zwei Handys mit demselben Baby: Einträge bleiben synchron.",pt:"Ligue dois telefones ao mesmo bebê: as entradas ficam sincronizadas."},
+  google_active:{it:"Accesso Google attivo",en:"Google sign-in active",es:"Acceso de Google activo",fr:"Connexion Google active",de:"Google-Anmeldung aktiv",pt:"Login Google ativo"},
+  google_active_sub:{it:"Il collegamento è legato al tuo account",en:"The link is tied to your account",es:"El vínculo está ligado a tu cuenta",fr:"Le lien est associé à votre compte",de:"Die Verknüpfung ist an dein Konto gebunden",pt:"O vínculo está ligado à sua conta"},
+  google_signin:{it:"Accedi con Google (consigliato)",en:"Sign in with Google (recommended)",es:"Iniciar sesión con Google (recomendado)",fr:"Se connecter avec Google (recommandé)",de:"Mit Google anmelden (empfohlen)",pt:"Entrar com Google (recomendado)"},
+  google_hint:{it:"Facoltativo: lega il collegamento al tuo account Google (sopravvive a reinstallazioni).",en:"Optional: tie the link to your Google account (survives reinstalls).",es:"Opcional: liga el vínculo a tu cuenta de Google (sobrevive a reinstalaciones).",fr:"Facultatif : associez le lien à votre compte Google (survit aux réinstallations).",de:"Optional: verknüpfe mit deinem Google-Konto (übersteht Neuinstallationen).",pt:"Opcional: ligue à sua conta Google (sobrevive a reinstalações)."},
+  create_code:{it:"Crea un codice (sono il primo)",en:"Create a code (I'm first)",es:"Crear un código (soy el primero)",fr:"Créer un code (je suis le premier)",de:"Code erstellen (ich bin zuerst)",pt:"Criar um código (sou o primeiro)"},
+  or_enter_code:{it:"Oppure inserisci un codice",en:"Or enter a code",es:"O introduce un código",fr:"Ou saisissez un code",de:"Oder Code eingeben",pt:"Ou insira um código"},
+  link_with_code:{it:"Collega con il codice",en:"Link with code",es:"Vincular con el código",fr:"Relier avec le code",de:"Mit Code verbinden",pt:"Ligar com o código"},
+  need_net_short:{it:"Richiede una connessione a internet.",en:"Requires an internet connection.",es:"Requiere conexión a internet.",fr:"Nécessite une connexion internet.",de:"Benötigt eine Internetverbindung.",pt:"Requer conexão à internet."},
+  idea_ph:{it:"Proponi un miglioramento…",en:"Suggest an improvement…",es:"Propón una mejora…",fr:"Proposez une amélioration…",de:"Verbesserung vorschlagen…",pt:"Sugira uma melhoria…"},
+  propose:{it:"Proponi",en:"Suggest",es:"Proponer",fr:"Proposer",de:"Vorschlagen",pt:"Sugerir"},
+  ideas_hint:{it:"Tocca il cuore per votare. Le idee più votate verranno implementate.",en:"Tap the heart to vote. The most-voted ideas get built.",es:"Toca el corazón para votar. Las ideas más votadas se implementarán.",fr:"Touchez le cœur pour voter. Les idées les plus votées seront réalisées.",de:"Tippe auf das Herz, um abzustimmen. Die beliebtesten Ideen werden umgesetzt.",pt:"Toque no coração para votar. As ideias mais votadas serão implementadas."},
+  no_ideas:{it:"Ancora nessuna idea. Scrivi la prima!",en:"No ideas yet. Be the first!",es:"Aún no hay ideas. ¡Sé el primero!",fr:"Pas encore d'idées. Soyez le premier !",de:"Noch keine Ideen. Sei der Erste!",pt:"Ainda sem ideias. Seja o primeiro!"},
+  med_edit:{it:"Modifica farmaco",en:"Edit med",es:"Editar medicina",fr:"Modifier le médicament",de:"Medikament bearbeiten",pt:"Editar remédio"},
+  med_title:{it:"Farmaci / integratori",en:"Meds / supplements",es:"Medicinas / suplementos",fr:"Médicaments / compléments",de:"Medikamente / Ergänzungen",pt:"Remédios / suplementos"},
+  name:{it:"Nome",en:"Name",es:"Nombre",fr:"Nom",de:"Name",pt:"Nome"},
+  med_name_ph:{it:"Es. Vitamina D",en:"E.g. Vitamin D",es:"Ej. Vitamina D",fr:"Ex. Vitamine D",de:"z.B. Vitamin D",pt:"Ex. Vitamina D"},
+  dose_opt:{it:"Dose (facoltativa)",en:"Dose (optional)",es:"Dosis (opcional)",fr:"Dose (facultative)",de:"Dosis (optional)",pt:"Dose (opcional)"},
+  dose_ph:{it:"Es. 3 gocce · 400 UI",en:"E.g. 3 drops · 400 IU",es:"Ej. 3 gotas · 400 UI",fr:"Ex. 3 gouttes · 400 UI",de:"z.B. 3 Tropfen · 400 IE",pt:"Ex. 3 gotas · 400 UI"},
+  when:{it:"Quando",en:"When",es:"Cuándo",fr:"Quand",de:"Wann",pt:"Quando"},
+  reminder:{it:"Promemoria",en:"Reminder",es:"Recordatorio",fr:"Rappel",de:"Erinnerung",pt:"Lembrete"},
+  no:{it:"No",en:"No",es:"No",fr:"Non",de:"Nein",pt:"Não"},
+  yes:{it:"Sì",en:"Yes",es:"Sí",fr:"Oui",de:"Ja",pt:"Sim"},
+  type:{it:"Tipo",en:"Type",es:"Tipo",fr:"Type",de:"Typ",pt:"Tipo"},
+  every_day:{it:"Ogni giorno",en:"Every day",es:"Cada día",fr:"Chaque jour",de:"Täglich",pt:"Todo dia"},
+  at_intervals:{it:"A intervalli",en:"At intervals",es:"Por intervalos",fr:"Par intervalles",de:"In Intervallen",pt:"Por intervalos"},
+  time:{it:"Ora",en:"Time",es:"Hora",fr:"Heure",de:"Uhrzeit",pt:"Hora"},
+  every:{it:"Ogni",en:"Every",es:"Cada",fr:"Toutes les",de:"Alle",pt:"A cada"},
+  save:{it:"Salva",en:"Save",es:"Guardar",fr:"Enregistrer",de:"Speichern",pt:"Salvar"},
+  save_changes:{it:"Salva modifiche",en:"Save changes",es:"Guardar cambios",fr:"Enregistrer",de:"Änderungen speichern",pt:"Salvar alterações"},
+  d_start:{it:"Inizio",en:"Start",es:"Inicio",fr:"Début",de:"Beginn",pt:"Início"},
+  d_qty:{it:"Quantità",en:"Amount",es:"Cantidad",fr:"Quantité",de:"Menge",pt:"Quantidade"},
+  d_milk:{it:"Latte",en:"Milk",es:"Leche",fr:"Lait",de:"Milch",pt:"Leite"},
+  milk_formula:{it:"Artificiale",en:"Formula",es:"De fórmula",fr:"Artificiel",de:"Künstlich",pt:"Fórmula"},
+  milk_breast:{it:"Materno",en:"Breast",es:"Materna",fr:"Maternel",de:"Muttermilch",pt:"Materno"},
+  d_asleep:{it:"Addormentato",en:"Fell asleep",es:"Se durmió",fr:"Endormi",de:"Eingeschlafen",pt:"Adormeceu"},
+  d_awake:{it:"Sveglio",en:"Woke",es:"Despertó",fr:"Réveillé",de:"Wach",pt:"Acordou"},
+  d_duration:{it:"Durata",en:"Duration",es:"Duración",fr:"Durée",de:"Dauer",pt:"Duração"},
+  d_dose:{it:"Dose",en:"Dose",es:"Dosis",fr:"Dose",de:"Dosis",pt:"Dose"},
+  d_value:{it:"Valore",en:"Value",es:"Valor",fr:"Valeur",de:"Wert",pt:"Valor"},
+  d_note:{it:"Nota",en:"Note",es:"Nota",fr:"Note",de:"Notiz",pt:"Nota"},
+  d_side:{it:"Lato",en:"Side",es:"Lado",fr:"Côté",de:"Seite",pt:"Lado"},
+  title_breastfeed:{it:"Poppata al seno",en:"Breastfeeding",es:"Toma al pecho",fr:"Tétée",de:"Stillmahlzeit",pt:"Mamada no peito"},
+  delete:{it:"Elimina",en:"Delete",es:"Eliminar",fr:"Supprimer",de:"Löschen",pt:"Excluir"},
+  confirm:{it:"Conferma",en:"Confirm",es:"Confirmar",fr:"Confirmer",de:"Bestätigen",pt:"Confirmar"},
+  edit_btn:{it:"Modifica",en:"Edit",es:"Editar",fr:"Modifier",de:"Bearbeiten",pt:"Editar"},
+  edit_feed:{it:"Modifica poppata",en:"Edit feeding",es:"Editar toma",fr:"Modifier la tétée",de:"Mahlzeit bearbeiten",pt:"Editar mamada"},
+  started:{it:"Iniziata",en:"Started",es:"Empezó",fr:"Commencée",de:"Begonnen",pt:"Começou"},
+  sides_dur:{it:"Lati e durata",en:"Sides and duration",es:"Lados y duración",fr:"Côtés et durée",de:"Seiten und Dauer",pt:"Lados e duração"},
+  edit_nap:{it:"Modifica nanna",en:"Edit sleep",es:"Editar siesta",fr:"Modifier le dodo",de:"Schlaf bearbeiten",pt:"Editar soninho"},
+  fell_asleep:{it:"Si è addormentato",en:"Fell asleep",es:"Se durmió",fr:"S'est endormi",de:"Ist eingeschlafen",pt:"Adormeceu"},
+  now_label:{it:"Adesso",en:"Now",es:"Ahora",fr:"Maintenant",de:"Jetzt",pt:"Agora"},
+  still_sleeping:{it:"Dorme ancora",en:"Still sleeping",es:"Sigue durmiendo",fr:"Dort encore",de:"Schläft noch",pt:"Ainda dorme"},
+  already_awake:{it:"Già sveglio",en:"Already awake",es:"Ya despierto",fr:"Déjà réveillé",de:"Schon wach",pt:"Já acordou"},
+  past_nap_hint:{it:"Sta già dormendo: qui registri una nanna passata.",en:"Already sleeping: here you log a past nap.",es:"Ya está durmiendo: aquí registras una siesta pasada.",fr:"Dort déjà : ici vous enregistrez un dodo passé.",de:"Schläft bereits: hier erfasst du einen vergangenen Schlaf.",pt:"Já está dormindo: aqui você registra um soninho passado."},
+  slept_dur:{it:"Ha dormito",en:"Slept for",es:"Durmió",fr:"A dormi",de:"Hat geschlafen",pt:"Dormiu"},
+  is_sleeping_btn:{it:"Sta dormendo",en:"Is sleeping",es:"Está durmiendo",fr:"Dort",de:"Schläft",pt:"Está dormindo"},
+  custom_note_opt:{it:"Nota (facoltativa)",en:"Note (optional)",es:"Nota (opcional)",fr:"Note (facultative)",de:"Notiz (optional)",pt:"Nota (opcional)"},
+  note_ph:{it:"Aggiungi una nota…",en:"Add a note…",es:"Añade una nota…",fr:"Ajouter une note…",de:"Notiz hinzufügen…",pt:"Adicione uma nota…"},
+  eg:{it:"Es.",en:"E.g.",es:"Ej.",fr:"Ex.",de:"z.B.",pt:"Ex."},
+  new_data:{it:"Nuovo dato",en:"New tracker",es:"Nuevo dato",fr:"Nouvelle donnée",de:"Neue Daten",pt:"Novo dado"},
+  type_name_ph:{it:"Es. Peso, Bagnetto, Pannolino",en:"E.g. Weight, Bath, Diaper",es:"Ej. Peso, Baño, Pañal",fr:"Ex. Poids, Bain, Couche",de:"z.B. Gewicht, Bad, Windel",pt:"Ex. Peso, Banho, Fralda"},
+  data_type:{it:"Tipo di dato",en:"Data type",es:"Tipo de dato",fr:"Type de donnée",de:"Datentyp",pt:"Tipo de dado"},
+  kind_event:{it:"Evento",en:"Event",es:"Evento",fr:"Événement",de:"Ereignis",pt:"Evento"},
+  kind_measure:{it:"Misura",en:"Measure",es:"Medida",fr:"Mesure",de:"Messwert",pt:"Medida"},
+  type_hint:{it:"Evento = solo quando succede (es. bagnetto). Misura = con un valore (es. peso).",en:"Event = just when it happens (e.g. bath). Measure = with a value (e.g. weight).",es:"Evento = solo cuándo ocurre (ej. baño). Medida = con un valor (ej. peso).",fr:"Événement = juste quand ça arrive (ex. bain). Mesure = avec une valeur (ex. poids).",de:"Ereignis = nur wann es passiert (z.B. Bad). Messwert = mit einem Wert (z.B. Gewicht).",pt:"Evento = só quando acontece (ex. banho). Medida = com um valor (ex. peso)."},
+  unit_label:{it:"Unità",en:"Unit",es:"Unidad",fr:"Unité",de:"Einheit",pt:"Unidade"},
+  unit_custom_ph:{it:"o scrivi un'unità",en:"or type a unit",es:"o escribe una unidad",fr:"ou saisissez une unité",de:"oder Einheit eingeben",pt:"ou escreva uma unidade"},
+  icon_label:{it:"Icona",en:"Icon",es:"Icono",fr:"Icône",de:"Symbol",pt:"Ícone"},
+  color_label:{it:"Colore",en:"Color",es:"Color",fr:"Couleur",de:"Farbe",pt:"Cor"},
+  col_green:{it:"Verde",en:"Green",es:"Verde",fr:"Vert",de:"Grün",pt:"Verde"},
+  col_purple:{it:"Viola",en:"Purple",es:"Morado",fr:"Violet",de:"Lila",pt:"Roxo"},
+  col_blue:{it:"Blu",en:"Blue",es:"Azul",fr:"Bleu",de:"Blau",pt:"Azul"},
+  col_orange:{it:"Arancio",en:"Orange",es:"Naranja",fr:"Orange",de:"Orange",pt:"Laranja"},
+  col_pink:{it:"Rosa",en:"Pink",es:"Rosa",fr:"Rose",de:"Rosa",pt:"Rosa"},
+  create:{it:"Crea",en:"Create",es:"Crear",fr:"Créer",de:"Erstellen",pt:"Criar"},
+  no_custom_hint:{it:"Nessuno. Aggiungine uno per tracciare peso, bagnetto, pannolini…",en:"None yet. Add one to track weight, bath, diapers…",es:"Ninguno. Añade uno para registrar peso, baño, pañales…",fr:"Aucun. Ajoutez-en un pour suivre poids, bain, couches…",de:"Keine. Füge eins hinzu für Gewicht, Bad, Windeln…",pt:"Nenhum. Adicione um para registrar peso, banho, fraldas…"},
+  milk_type_label:{it:"Tipo di latte",en:"Milk type",es:"Tipo de leche",fr:"Type de lait",de:"Milchart",pt:"Tipo de leite"},
+  other_dots:{it:"Altro…",en:"Other…",es:"Otro…",fr:"Autre…",de:"Andere…",pt:"Outro…"},
+  err_prefix:{it:"Errore: {0}",en:"Error: {0}",es:"Error: {0}",fr:"Erreur : {0}",de:"Fehler: {0}",pt:"Erro: {0}"},
+  invalid_date:{it:"Data non valida",en:"Invalid date",es:"Fecha no válida",fr:"Date invalide",de:"Ungültiges Datum",pt:"Data inválida"},
+  enter_value:{it:"Inserisci un valore",en:"Enter a value",es:"Introduce un valor",fr:"Saisissez une valeur",de:"Wert eingeben",pt:"Insira um valor"},
+  invalid_type:{it:"Tipo non valido",en:"Invalid type",es:"Tipo no válido",fr:"Type invalide",de:"Ungültiger Typ",pt:"Tipo inválido"},
+  modified:{it:"Modificato",en:"Updated",es:"Modificado",fr:"Modifié",de:"Geändert",pt:"Modificado"},
+  saved:{it:"Salvato",en:"Saved",es:"Guardado",fr:"Enregistré",de:"Gespeichert",pt:"Salvo"},
+  undo:{it:"Annulla",en:"Undo",es:"Deshacer",fr:"Annuler",de:"Rückgängig",pt:"Desfazer"},
+  deleted:{it:"Eliminato",en:"Deleted",es:"Eliminado",fr:"Supprimé",de:"Gelöscht",pt:"Excluído"},
+  data_deleted:{it:"Dato eliminato",en:"Tracker deleted",es:"Dato eliminado",fr:"Donnée supprimée",de:"Daten gelöscht",pt:"Dado excluído"},
+  name_the_data:{it:"Dai un nome al dato",en:"Name the tracker",es:"Ponle nombre al dato",fr:"Nommez la donnée",de:"Benenne die Daten",pt:"Dê um nome ao dado"},
+  x_added:{it:"{0} aggiunto",en:"{0} added",es:"{0} añadido",fr:"{0} ajouté",de:"{0} hinzugefügt",pt:"{0} adicionado"},
+  x_saved:{it:"{0} salvato",en:"{0} saved",es:"{0} guardado",fr:"{0} enregistré",de:"{0} gespeichert",pt:"{0} salvo"},
+  name_the_med:{it:"Dai un nome al farmaco",en:"Name the medicine",es:"Ponle nombre a la medicina",fr:"Nommez le médicament",de:"Benenne das Medikament",pt:"Dê um nome ao remédio"},
+  med_saved:{it:"Farmaco salvato",en:"Med saved",es:"Medicina guardada",fr:"Médicament enregistré",de:"Medikament gespeichert",pt:"Remédio salvo"},
+  pump_saved:{it:"Tirata salvata",en:"Pumping saved",es:"Extracción guardada",fr:"Expression enregistrée",de:"Abpumpen gespeichert",pt:"Extração salva"},
+  feed_saved:{it:"Poppata salvata",en:"Feeding saved",es:"Toma guardada",fr:"Tétée enregistrée",de:"Mahlzeit gespeichert",pt:"Mamada salva"},
+  nap_closed_woke:{it:"Nanna chiusa: si è svegliato",en:"Sleep ended: woke up",es:"Siesta cerrada: se despertó",fr:"Dodo terminé : réveillé",de:"Schlaf beendet: aufgewacht",pt:"Soninho encerrado: acordou"},
+  slept_for:{it:"Ha dormito {0}",en:"Slept {0}",es:"Durmió {0}",fr:"A dormi {0}",de:"Hat {0} geschlafen",pt:"Dormiu {0}"},
+  reminders_on:{it:"Promemoria attivi · ogni {0} h",en:"Reminders on · every {0} h",es:"Recordatorios activos · cada {0} h",fr:"Rappels activés · toutes les {0} h",de:"Erinnerungen an · alle {0} Std.",pt:"Lembretes ativos · a cada {0} h"},
+  enable_notifs:{it:"Attiva le notifiche nelle impostazioni",en:"Enable notifications in settings",es:"Activa las notificaciones en ajustes",fr:"Activez les notifications dans les réglages",de:"Benachrichtigungen in den Einstellungen aktivieren",pt:"Ative as notificações nas definições"},
+  reminders_off_toast:{it:"Promemoria disattivati",en:"Reminders turned off",es:"Recordatorios desactivados",fr:"Rappels désactivés",de:"Erinnerungen deaktiviert",pt:"Lembretes desativados"},
+  night_silent_on:{it:"Silenzioso di notte (22–7)",en:"Silent at night (10pm–7am)",es:"Silencio de noche (22–7)",fr:"Silencieux la nuit (22h–7h)",de:"Nachts leise (22–7)",pt:"Silencioso à noite (22–7)"},
+  reminders_24h:{it:"Promemoria 24 h",en:"Reminders 24 h",es:"Recordatorios 24 h",fr:"Rappels 24 h",de:"Erinnerungen 24 Std.",pt:"Lembretes 24 h"},
+  enter_code:{it:"Inserisci un codice",en:"Enter a code",es:"Introduce un código",fr:"Saisissez un code",de:"Code eingeben",pt:"Insira um código"},
+  connecting:{it:"Collego…",en:"Connecting…",es:"Conectando…",fr:"Connexion…",de:"Verbinde…",pt:"Conectando…"},
+  created_code:{it:"Creato! Codice {0}",en:"Created! Code {0}",es:"¡Creado! Código {0}",fr:"Créé ! Code {0}",de:"Erstellt! Code {0}",pt:"Criado! Código {0}"},
+  connected:{it:"Collegato!",en:"Connected!",es:"¡Conectado!",fr:"Connecté !",de:"Verbunden!",pt:"Conectado!"},
+  invalid_code:{it:"Codice non valido",en:"Invalid code",es:"Código no válido",fr:"Code invalide",de:"Ungültiger Code",pt:"Código inválido"},
+  unlinked:{it:"Scollegato",en:"Unlinked",es:"Desvinculado",fr:"Dissocié",de:"Getrennt",pt:"Desligado"},
+  google_signing:{it:"Accesso Google…",en:"Signing in with Google…",es:"Iniciando con Google…",fr:"Connexion Google…",de:"Google-Anmeldung…",pt:"Entrando com Google…"},
+  google_done:{it:"Accesso Google effettuato",en:"Signed in with Google",es:"Sesión iniciada con Google",fr:"Connecté avec Google",de:"Mit Google angemeldet",pt:"Conectado com Google"},
+  google_cancel:{it:"Accesso annullato",en:"Sign-in cancelled",es:"Acceso cancelado",fr:"Connexion annulée",de:"Anmeldung abgebrochen",pt:"Login cancelado"},
+  write_idea:{it:"Scrivi un'idea",en:"Write an idea",es:"Escribe una idea",fr:"Écrivez une idée",de:"Schreibe eine Idee",pt:"Escreva uma ideia"},
+  idea_sent:{it:"Idea inviata!",en:"Idea sent!",es:"¡Idea enviada!",fr:"Idée envoyée !",de:"Idee gesendet!",pt:"Ideia enviada!"},
+  error:{it:"Errore",en:"Error",es:"Error",fr:"Erreur",de:"Fehler",pt:"Erro"},
+  wake_after:{it:"La sveglia deve essere dopo",en:"Wake time must be later",es:"Despertar debe ser después",fr:"Le réveil doit être après",de:"Aufwachen muss später sein",pt:"O acordar deve ser depois"},
+  import_none:{it:"Nessuna voce nel file",en:"No entries in the file",es:"Sin entradas en el archivo",fr:"Aucune entrée dans le fichier",de:"Keine Einträge in der Datei",pt:"Nenhuma entrada no arquivo"},
+  imported_n:{it:"Importate {0} voci",en:"Imported {0} entries",es:"{0} entradas importadas",fr:"{0} entrées importées",de:"{0} Einträge importiert",pt:"{0} entradas importadas"},
+  invalid_file:{it:"File non valido",en:"Invalid file",es:"Archivo no válido",fr:"Fichier invalide",de:"Ungültige Datei",pt:"Arquivo inválido"},
+  press_again_exit:{it:"Premi di nuovo per uscire",en:"Press again to exit",es:"Pulsa de nuevo para salir",fr:"Appuyez encore pour quitter",de:"Nochmal drücken zum Beenden",pt:"Pressione de novo para sair"},
+  alarm_in_10:{it:"Sveglia tra 10 s — puoi bloccare lo schermo",en:"Alarm in 10 s — you can lock the screen",es:"Alarma en 10 s — puedes bloquear la pantalla",fr:"Réveil dans 10 s — vous pouvez verrouiller l'écran",de:"Wecker in 10 s — du kannst den Bildschirm sperren",pt:"Alarme em 10 s — pode bloquear a tela"},
+  available_in_app:{it:"Disponibile nell'app installata",en:"Available in the installed app",es:"Disponible en la app instalada",fr:"Disponible dans l'app installée",de:"In der installierten App verfügbar",pt:"Disponível no app instalado"},
+  preview_in_app:{it:"Anteprima disponibile nell'app",en:"Preview available in the app",es:"Vista previa disponible en la app",fr:"Aperçu disponible dans l'app",de:"Vorschau in der App verfügbar",pt:"Prévia disponível no app"},
+  ads_in_app:{it:"Gli annunci sono disponibili nell'app installata.",en:"Ads are available in the installed app.",es:"Los anuncios están en la app instalada.",fr:"Les pubs sont disponibles dans l'app installée.",de:"Werbung ist in der installierten App verfügbar.",pt:"Os anúncios estão no app instalado."},
+  loading_ad:{it:"Carico l'annuncio…",en:"Loading the ad…",es:"Cargando el anuncio…",fr:"Chargement de la pub…",de:"Werbung wird geladen…",pt:"Carregando o anúncio…"},
+  thanks_support:{it:"Grazie per il supporto! 💛",en:"Thanks for your support! 💛",es:"¡Gracias por tu apoyo! 💛",fr:"Merci pour votre soutien ! 💛",de:"Danke für deine Unterstützung! 💛",pt:"Obrigado pelo apoio! 💛"},
+  ad_unavailable:{it:"Annuncio non disponibile ora",en:"Ad not available right now",es:"Anuncio no disponible ahora",fr:"Pub indisponible pour l'instant",de:"Werbung gerade nicht verfügbar",pt:"Anúncio indisponível agora"},
+  next_update:{it:"Arriva col prossimo aggiornamento",en:"Coming in the next update",es:"Llega en la próxima actualización",fr:"Arrive à la prochaine mise à jour",de:"Kommt im nächsten Update",pt:"Chega na próxima atualização"},
+  skip:{it:"Salta",en:"Skip",es:"Saltar",fr:"Passer",de:"Überspringen",pt:"Pular"},
+  start_btn:{it:"Inizia",en:"Start",es:"Empezar",fr:"Commencer",de:"Los geht's",pt:"Começar"},
+  next_btn:{it:"Avanti",en:"Next",es:"Siguiente",fr:"Suivant",de:"Weiter",pt:"Próximo"},
+  import:{it:"Importa",en:"Import",es:"Importar",fr:"Importer",de:"Importieren",pt:"Importar"},
+  export_json:{it:"Esporta JSON",en:"Export JSON",es:"Exportar JSON",fr:"Exporter JSON",de:"JSON exportieren",pt:"Exportar JSON"},
+  export_csv:{it:"Esporta CSV",en:"Export CSV",es:"Exportar CSV",fr:"Exporter CSV",de:"CSV exportieren",pt:"Exportar CSV"},
+  tut1_t:{it:"Benvenuto in Poppy",en:"Welcome to Poppy",es:"Bienvenido a Poppy",fr:"Bienvenue dans Poppy",de:"Willkommen bei Poppy",pt:"Bem-vindo ao Poppy"},
+  tut1_x:{it:"Il diario semplice di pappe, nanna, tiralatte e altro. I dati restano sul telefono.",en:"The simple diary for feeds, sleep, pumping and more. Your data stays on the phone.",es:"El diario sencillo de tomas, siesta, extractor y más. Tus datos quedan en el teléfono.",fr:"Le journal simple des repas, dodo, tire-lait et plus. Vos données restent sur le téléphone.",de:"Das einfache Tagebuch für Mahlzeiten, Schlaf, Abpumpen und mehr. Deine Daten bleiben auf dem Telefon.",pt:"O diário simples de refeições, sono, extração e mais. Seus dados ficam no telefone."},
+  tut2_t:{it:"Poppata al seno",en:"Breastfeeding",es:"Toma al pecho",fr:"Tétée au sein",de:"Stillen",pt:"Mamada no peito"},
+  tut2_x:{it:"Tocca {0} o {1} per avviare il timer. Puoi mettere in pausa, cambiare lato e chiudere la poppata.",en:"Tap {0} or {1} to start the timer. You can pause, switch sides and end the feeding.",es:"Toca {0} o {1} para iniciar el temporizador. Puedes pausar, cambiar de lado y terminar la toma.",fr:"Touchez {0} ou {1} pour lancer le minuteur. Vous pouvez mettre en pause, changer de côté et terminer la tétée.",de:"Tippe {0} oder {1}, um den Timer zu starten. Du kannst pausieren, die Seite wechseln und die Mahlzeit beenden.",pt:"Toque em {0} ou {1} para iniciar o cronômetro. Pode pausar, trocar de lado e encerrar a mamada."},
+  tut3_t:{it:"Registra tutto",en:"Log everything",es:"Registra todo",fr:"Enregistrez tout",de:"Alles erfassen",pt:"Registre tudo"},
+  tut3_x:{it:"Biberon, tiralatte, nanna e farmaci con un tocco dai tasti rapidi, che puoi riordinare come vuoi.",en:"Bottle, pumping, sleep and meds with one tap from the quick buttons, which you can reorder.",es:"Biberón, extractor, siesta y medicinas con un toque desde los botones rápidos, que puedes reordenar.",fr:"Biberon, tire-lait, dodo et médicaments d'un toucher depuis les boutons rapides, réorganisables.",de:"Fläschchen, Abpumpen, Schlaf und Medikamente mit einem Tipp über die Schnelltasten, die du umsortieren kannst.",pt:"Mamadeira, extração, soninho e remédios com um toque nos botões rápidos, que você pode reordenar."},
+  tut4_t:{it:"Promemoria",en:"Reminders",es:"Recordatorios",fr:"Rappels",de:"Erinnerungen",pt:"Lembretes"},
+  tut4_x:{it:"Attiva gli avvisi per il tiralatte (ogni {0} h) e per i farmaci. Scegli tra una notifica o una sveglia insistente.",en:"Turn on alerts for pumping (every {0} h) and meds. Choose a notification or an insistent alarm.",es:"Activa avisos para el extractor (cada {0} h) y las medicinas. Elige una notificación o una alarma insistente.",fr:"Activez les alertes pour le tire-lait (toutes les {0} h) et les médicaments. Choisissez une notification ou un réveil insistant.",de:"Aktiviere Hinweise fürs Abpumpen (alle {0} Std.) und Medikamente. Wähle eine Benachrichtigung oder einen lauten Wecker.",pt:"Ative avisos para a extração (a cada {0} h) e remédios. Escolha uma notificação ou um alarme insistente."},
+  tut5_t:{it:"Dati personalizzati",en:"Custom data",es:"Datos personalizados",fr:"Données personnalisées",de:"Eigene Daten",pt:"Dados personalizados"},
+  tut5_x:{it:"Aggiungi cosa vuoi tracciare — peso, bagnetto, pannolini — e sincronizza tutto con l'altro genitore tramite un codice.",en:"Add whatever you want to track — weight, bath, diapers — and sync it all with the other parent via a code.",es:"Añade lo que quieras registrar —peso, baño, pañales— y sincroniza todo con el otro padre mediante un código.",fr:"Ajoutez ce que vous voulez suivre — poids, bain, couches — et synchronisez le tout avec l'autre parent via un code.",de:"Füge hinzu, was du verfolgen willst — Gewicht, Bad, Windeln — und synchronisiere alles per Code mit dem anderen Elternteil.",pt:"Adicione o que quiser acompanhar — peso, banho, fraldas — e sincronize tudo com o outro pai/mãe por um código."},
+  tut6_t:{it:"Sostieni Poppy",en:"Support Poppy",es:"Apoya a Poppy",fr:"Soutenez Poppy",de:"Unterstütze Poppy",pt:"Apoie o Poppy"},
+  tut6_x:{it:"L'app è gratuita. Se ti va, puoi sostenere il progetto guardando una breve pubblicità quando vuoi, dalle impostazioni.",en:"The app is free. If you like, you can support the project by watching a short ad whenever you want, from settings.",es:"La app es gratis. Si quieres, puedes apoyar el proyecto viendo un breve anuncio cuando quieras, desde ajustes.",fr:"L'app est gratuite. Si vous voulez, soutenez le projet en regardant une courte pub quand vous voulez, depuis les réglages.",de:"Die App ist kostenlos. Wenn du magst, unterstütze das Projekt, indem du jederzeit in den Einstellungen eine kurze Werbung ansiehst.",pt:"O app é grátis. Se quiser, apoie o projeto assistindo a um anúncio curto quando quiser, nas definições."},
+  np_pump_body:{it:"È ora del tiralatte — sono passate {0} ore.",en:"Time to pump — it's been {0} hours.",es:"Hora de extraer — han pasado {0} horas.",fr:"C'est l'heure du tire-lait — {0} heures écoulées.",de:"Zeit zum Abpumpen — {0} Stunden vergangen.",pt:"Hora de extrair — passaram {0} horas."},
+  np_pump_body2:{it:"Sono passate {0} ore dall'ultima tirata.",en:"It's been {0} hours since the last pumping.",es:"Han pasado {0} horas desde la última extracción.",fr:"{0} heures depuis la dernière expression.",de:"{0} Stunden seit dem letzten Abpumpen.",pt:"Passaram {0} horas desde a última extração."},
+  np_med_title:{it:"Promemoria: {0}",en:"Reminder: {0}",es:"Recordatorio: {0}",fr:"Rappel : {0}",de:"Erinnerung: {0}",pt:"Lembrete: {0}"},
+  np_med_daily:{it:"È ora di {0}.",en:"Time for {0}.",es:"Hora de {0}.",fr:"C'est l'heure de {0}.",de:"Zeit für {0}.",pt:"Hora de {0}."},
+  np_med_interval:{it:"Sono passate {0} h da {1}.",en:"It's been {0} h since {1}.",es:"Han pasado {0} h desde {1}.",fr:"{0} h depuis {1}.",de:"{0} Std. seit {1}.",pt:"Passaram {0} h desde {1}."},
+  w_pause:{it:"pausa",en:"pause",es:"pausa",fr:"pause",de:"Pause",pt:"pausa"},
+  w_pauses:{it:"pause",en:"pauses",es:"pausas",fr:"pauses",de:"Pausen",pt:"pausas"},
+  test_alarm_title:{it:"Prova sveglia",en:"Test alarm",es:"Prueba de alarma",fr:"Test du réveil",de:"Wecker-Test",pt:"Teste de alarme"},
+  test_alarm_body:{it:"Funziona! Premi «Ferma».",en:"It works! Tap «Stop».",es:"¡Funciona! Pulsa «Parar».",fr:"Ça marche ! Appuyez sur «Arrêter».",de:"Es funktioniert! Tippe «Stopp».",pt:"Funciona! Toque em «Parar»."},
+  good_nap:{it:"Buona nanna",en:"Sweet dreams",es:"Buena siesta",fr:"Bon dodo",de:"Schön schlafen",pt:"Bom soninho"},
+  med_fallback:{it:"Farmaco",en:"Medicine",es:"Medicina",fr:"Médicament",de:"Medikament",pt:"Remédio"},
+  ch_default_name:{it:"Promemoria",en:"Reminders",es:"Recordatorios",fr:"Rappels",de:"Erinnerungen",pt:"Lembretes"},
+  ch_default_desc:{it:"Avvisi di pappe e farmaci",en:"Feeding and medicine alerts",es:"Avisos de tomas y medicinas",fr:"Alertes repas et médicaments",de:"Hinweise zu Mahlzeiten und Medikamenten",pt:"Avisos de mamadas e remédios"},
+  ch_alarm_name:{it:"Sveglia",en:"Alarm",es:"Alarma",fr:"Réveil",de:"Wecker",pt:"Alarme"},
+  ch_alarm_desc:{it:"Avvisi insistenti con suono forte, tipo sveglia",en:"Insistent alerts with a loud, alarm-like sound",es:"Avisos insistentes con un sonido fuerte, tipo alarma",fr:"Alertes insistantes avec un son fort, comme un réveil",de:"Eindringliche Hinweise mit lautem, weckerartigem Ton",pt:"Avisos insistentes com som alto, tipo alarme"}
+};
+
 /* ---- dati personalizzati ---- */
 const CCLS = {teal:'nap', purple:'pump', blue:'dx', orange:'bot', pink:'sx'};
-const CCOLORS = [['teal','Verde'],['purple','Viola'],['blue','Blu'],['orange','Arancio'],['pink','Rosa']];
 const CICONS = ['scale','ruler','thermo','bath','diaper','smile','star','note','drop','heart','moon','pill'];
 const ctypes = () => (S.set.customTypes||[]);
 const ctypeDef = id => ctypes().find(c=>c.id===id) || null;
@@ -314,7 +620,6 @@ const now = () => Date.now() + S.offset;
 const now_ms = () => Date.now();
 const pad = n => String(n).padStart(2,'0');
 const hm = t => { const d = new Date(t); return pad(d.getHours())+':'+pad(d.getMinutes()); };
-const SIDE = {sx:'Sinistra', dx:'Destra', both:'Entrambi'};
 const buzz = () => navigator.vibrate && navigator.vibrate(12);
 const other = s => s === 'sx' ? 'dx' : 'sx';
 const escAttr = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
@@ -354,7 +659,7 @@ function cleanEntry(e, keep){
   if(typ==='seno'){ out.side=e.side; out.dur=e.dur; out.session=(keep&&keep.session)||id; }
   else if(typ==='biberon'){ out.ml=e.ml; out.milk=e.milk||'materno'; }
   else if(typ==='tiralatte'){ out.ml=e.ml; out.side=e.side||'both'; }
-  else if(typ==='farmaco'){ out.name=e.name||'Farmaco'; if(e.dose) out.dose=String(e.dose).slice(0,80); }
+  else if(typ==='farmaco'){ out.name=e.name||T('med_fallback'); if(e.dose) out.dose=String(e.dose).slice(0,80); }
   else if(typ==='custom'){ out.ctype=e.ctype; if(e.val!=null && e.val!=='') out.val=Number(e.val); if(e.unit) out.unit=String(e.unit).slice(0,12); }
   else { out.end=e.end; }
   if(e.note) out.note=String(e.note).slice(0,200);
@@ -400,7 +705,7 @@ async function api(path, body){
     if(path!=='state'){ d.entries.sort((a,b)=>a.t-b.t); persist(); reschedule(); mirror(); }
     render();
     return {entries:d.entries, timer:d.timer, sleep:d.sleep, now:now_ms(), id:d._id};
-  }catch(e){ toast('Errore: '+e.message); throw e; }
+  }catch(e){ toast(T('err_prefix', e.message)); throw e; }
 }
 const refresh = () => api('state').catch(()=>{});
 
@@ -450,8 +755,8 @@ const NOTIF = {
   async initChannels(){
     if(!this.plugin) return;
     try{
-      await this.plugin.createChannel({id:CH_DEFAULT, name:'Promemoria', description:'Avvisi di pappe e farmaci', importance:4, visibility:1, vibration:true});
-      await this.plugin.createChannel({id:CH_ALARM, name:'Sveglia', description:'Avvisi insistenti con suono forte, tipo sveglia', importance:5, visibility:1, vibration:true, sound:'poppy_alarm.wav', lights:true, lightColor:'#9a7fdc'});
+      await this.plugin.createChannel({id:CH_DEFAULT, name:T('ch_default_name'), description:T('ch_default_desc'), importance:4, visibility:1, vibration:true});
+      await this.plugin.createChannel({id:CH_ALARM, name:T('ch_alarm_name'), description:T('ch_alarm_desc'), importance:5, visibility:1, vibration:true, sound:'poppy_alarm.wav', lights:true, lightColor:'#9a7fdc'});
     }catch(e){}
   },
   async ensurePerm(){
@@ -503,9 +808,9 @@ function reschedule(){
   if (S.set.notif && S.set.remOn){
     const at = pumpDue();
     if (at){
-      if (native) pa.schedule({id:4001, at, title:'Tiralatte', body:'È ora del tiralatte — sono passate '+H+' ore.', sound:S.set.alarmSound, feedback:S.set.alarmFeedback, volume:S.set.alarmVolume}).catch(()=>{});
-      else if (alarm) NOTIF.scheduleBurst(4001, PUMP_BURST, ALARM_GAP, at, 'Tiralatte', 'È ora del tiralatte — sono passate '+H+' ore.', ch);
-      else NOTIF.scheduleOnce(4001, at, 'Tiralatte', 'Sono passate '+H+' ore dall’ultima tirata.', ch);
+      if (native) pa.schedule({id:4001, at, title:T('q_pump'), body:T('np_pump_body',H), sound:S.set.alarmSound, feedback:S.set.alarmFeedback, volume:S.set.alarmVolume}).catch(()=>{});
+      else if (alarm) NOTIF.scheduleBurst(4001, PUMP_BURST, ALARM_GAP, at, T('q_pump'), T('np_pump_body',H), ch);
+      else NOTIF.scheduleOnce(4001, at, T('q_pump'), T('np_pump_body2',H), ch);
     }
   }
 
@@ -517,11 +822,12 @@ function reschedule(){
     if (S.set.notif && m && m.on){
       const daily = m.mode==='daily';
       const at = daily ? nextDailyMs(m.time||'09:00') : (lastMed(name)||now()) + (m.hours||8)*3600000;
-      const body = daily ? ('È ora di '+name+'.') : ('Sono passate '+(m.hours||8)+' h da '+name+'.');
-      if (native) pa.schedule({id, at, title:'Promemoria: '+name, body, sound:S.set.alarmSound, feedback:S.set.alarmFeedback, volume:S.set.alarmVolume}).catch(()=>{});
-      else if (daily){ const [hh,mm]=(m.time||'09:00').split(':').map(Number); NOTIF.scheduleDaily(id, hh||0, mm||0, 'Promemoria: '+name, body, ch); }
-      else if (alarm) NOTIF.scheduleBurst(id, MED_BURST, ALARM_GAP, at, 'Promemoria: '+name, body, ch);
-      else NOTIF.scheduleOnce(id, at, 'Promemoria: '+name, body, ch);
+      const body = daily ? T('np_med_daily',name) : T('np_med_interval',(m.hours||8),name);
+      const mtitle = T('np_med_title',name);
+      if (native) pa.schedule({id, at, title:mtitle, body, sound:S.set.alarmSound, feedback:S.set.alarmFeedback, volume:S.set.alarmVolume}).catch(()=>{});
+      else if (daily){ const [hh,mm]=(m.time||'09:00').split(':').map(Number); NOTIF.scheduleDaily(id, hh||0, mm||0, mtitle, body, ch); }
+      else if (alarm) NOTIF.scheduleBurst(id, MED_BURST, ALARM_GAP, at, mtitle, body, ch);
+      else NOTIF.scheduleOnce(id, at, mtitle, body, ch);
     } else NOTIF.cancel(id);
   }
 }
@@ -574,38 +880,38 @@ async function openIdeas(){
 let _admobInit = false;
 async function showSupportAd(){
   const AdMob = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob;
-  if (!AdMob){ toast('Gli annunci sono disponibili nell’app installata.'); return; }
+  if (!AdMob){ toast(T('ads_in_app')); return; }
   try{
-    toast('Carico l’annuncio…');
+    toast(T('loading_ad'));
     if (!_admobInit){ await AdMob.initialize({}); _admobInit = true; }
     await AdMob.prepareRewardVideoAd({ adId: AD_REWARD_ID });
     await AdMob.showRewardVideoAd();
-    toast('Grazie per il supporto! 💛');
-  }catch(e){ toast('Annuncio non disponibile ora'); }
+    toast(T('thanks_support'));
+  }catch(e){ toast(T('ad_unavailable')); }
 }
 
 /* ---------- formattazione ---------- */
 function hDur(ms){ const m=Math.max(0,Math.round(ms/60000)); if(m<60) return m+' min'; return Math.floor(m/60)+' h'+(m%60?' '+pad(m%60):''); }
 const hShort = ms => { const m=Math.round(ms/60000); return m<60 ? m+'′' : Math.floor(m/60)+'h'+(m%60?pad(m%60):''); };
-function ago(ms){ return ms<60000 ? 'adesso' : hDur(ms)+' fa'; }
+function ago(ms){ return ms<60000 ? T('ago_now') : T('ago_suffix', hDur(ms)); }
 function clock(sec){ sec=Math.max(0,Math.floor(sec)); const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s=sec%60; return (h?h+':'+pad(m):m)+':'+pad(s); }
 const mins = s => Math.max(1,Math.round(s/60))+'′';
 const dayKey = t => { const d=new Date(t); return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(); };
 const midnight = t => { const d=new Date(t); d.setHours(0,0,0,0); return d.getTime(); };
-function dayLabel(t){
-  const k=dayKey(t);
-  if(k===dayKey(now())) return 'Oggi';
-  if(k===dayKey(now()-864e5)) return 'Ieri';
-  return new Date(t).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'short'});
+function dayLabel(ts){
+  const k=dayKey(ts);
+  if(k===dayKey(now())) return T('today');
+  if(k===dayKey(now()-864e5)) return T('yesterday');
+  return new Date(ts).toLocaleDateString(locale(),{weekday:'long',day:'numeric',month:'short'});
 }
 const overlap = (a1,a2,b1,b2) => Math.max(0, Math.min(a2,b2)-Math.max(a1,b1));
 
 /* ---------- render ---------- */
 const QMETA = {
-  bottle:{label:'Biberon', cls:'bot', icon:'bottle'},
-  pump:  {label:'Tiralatte', cls:'pump', icon:'drop'},
-  nap:   {label:'Nanna', cls:'nap', icon:'moon'},
-  farmaco:{label:'Farmaci', cls:'med', icon:'pill'}
+  bottle:{lk:'q_bottle', cls:'bot', icon:'bottle'},
+  pump:  {lk:'q_pump', cls:'pump', icon:'drop'},
+  nap:   {lk:'q_nap', cls:'nap', icon:'moon'},
+  farmaco:{lk:'q_meds', cls:'med', icon:'pill'}
 };
 function quickKeys(){
   let keys = Array.isArray(S.set.quick) ? S.set.quick.slice() : ['bottle','pump','nap','farmaco'];
@@ -614,17 +920,17 @@ function quickKeys(){
 function renderQuick(){
   const q = $('#quick'); if (!q) return;
   const keys = quickKeys();
-  if (!keys.length){ q.innerHTML = `<button class="qa" data-open="__settings_quick"><span class="ic man">${I.plus}</span>Aggiungi</button>`; return; }
+  if (!keys.length){ q.innerHTML = `<button class="qa" data-open="__settings_quick"><span class="ic man">${I.plus}</span>${T('q_add')}</button>`; return; }
   q.innerHTML = keys.map(k=>{
-    if (QMETA[k]){ const m=QMETA[k]; return `<button class="qa" data-open="${k}"><span class="ic ${m.cls}">${I[m.icon]}</span>${m.label}</button>`; }
+    if (QMETA[k]){ const m=QMETA[k]; return `<button class="qa" data-open="${k}"><span class="ic ${m.cls}">${I[m.icon]}</span>${T(m.lk)}</button>`; }
     const def=ctypeDef(String(k).slice(7)); if(!def) return '';
     return `<button class="qa" data-open="custom:${def.id}"><span class="ic ${cCls(def)}">${cIcon(def)}</span>${escHTML(def.name)}</button>`;
   }).join('');
 }
 function renderTabs(){
   const n = $('#tabs'); if (!n) return;
-  const defs = [['feed','Pasti e nanna'],['pump','Latte tirato'],['med','Farmaci']];
-  if (ctypes().length) defs.push(['altro','Altro']);
+  const defs = [['feed',T('tab_feed')],['pump',T('tab_pump')],['med',T('q_meds')]];
+  if (ctypes().length) defs.push(['altro',T('tab_other')]);
   if (!defs.some(d=>d[0]===tab)) tab = 'feed';
   n.innerHTML = defs.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}</button>`).join('');
 }
@@ -639,43 +945,43 @@ function renderHero(){
   if (t && t.start){
     h.className = 'card hero run ' + t.side;
     h.innerHTML = `
-      <div class="label live c-${t.side}"><i></i>Poppata in corso · ${SIDE[t.side]}</div>
+      <div class="label live c-${t.side}"><i></i>${T('feed_inprogress')} · ${sideFull(t.side)}</div>
       <div class="clock" id="clk">0:00</div>
       <div class="sub" id="sess"></div>
       <div class="tbtns three">
-        <button class="btn ghost" data-t="pause">${I.pause}Pausa</button>
-        <button class="btn ghost" data-t="switch">Passa a ${other(t.side).toUpperCase()}</button>
-        <button class="btn solid" data-t="stop">Fine</button>
+        <button class="btn ghost" data-t="pause">${I.pause}${T('pause')}</button>
+        <button class="btn ghost" data-t="switch">${T('switch_to', sideShort(other(t.side)))}</button>
+        <button class="btn solid" data-t="stop">${T('end_short')}</button>
       </div>
-      <button class="link" data-t="cancel">Annulla questo lato</button>`;
+      <button class="link" data-t="cancel">${T('cancel_side')}</button>`;
   } else if (t){
     h.className = 'card hero paused';
     h.innerHTML = `
-      <div class="label">Poppata in pausa</div>
+      <div class="label">${T('feed_paused')}</div>
       <div class="clock" id="clk">0:00</div>
       <div class="sub" id="sess"></div>
       <div class="tbtns">
-        <button class="btn ${t.side}" data-t="resume" data-side="${t.side}">${I.play}Riprendi ${t.side.toUpperCase()}</button>
-        <button class="btn ${other(t.side)}" data-t="resume" data-side="${other(t.side)}">${I.play}Riprendi ${other(t.side).toUpperCase()}</button>
+        <button class="btn ${t.side}" data-t="resume" data-side="${t.side}">${I.play}${T('resume', sideShort(t.side))}</button>
+        <button class="btn ${other(t.side)}" data-t="resume" data-side="${other(t.side)}">${I.play}${T('resume', sideShort(other(t.side)))}</button>
       </div>
-      <button class="btn solid" style="width:100%;margin-top:10px" data-t="stop">Fine poppata</button>`;
+      <button class="btn solid" style="width:100%;margin-top:10px" data-t="stop">${T('end_feed')}</button>`;
   } else {
     const n = nextSide(), lm = lastMeal(), l = lastSession();
     const collapsed = !!S.set.feedCollapsed;
     h.className = 'card hero';
     const btn = side => `
       <button class="side ${side}${side===n?' rec':''}" data-start="${side}">
-        ${side===n ? '<span class="badge">Tocca a lei</span>' : ''}
-        <b>${side.toUpperCase()}</b><small>${SIDE[side]}</small>
-        <span class="play">${I.play}avvia</span>
+        ${side===n ? `<span class="badge">${T('start_here')}</span>` : ''}
+        <b>${sideShort(side)}</b><small>${sideFull(side)}</small>
+        <span class="play">${I.play}${T('start_lc')}</span>
       </button>`;
     const canResume = l && now() - l.end < 45*60000;
-    const expanded = `<div class="sides">${btn('sx')}${btn('dx')}</div>${canResume ? `<button class="resume" data-t="resume" data-session="${l.id}" data-side="${l.lastSide}">${I.play}Continua la poppata delle ${hm(l.start)} (${l.lastSide.toUpperCase()})</button>` : ''}`;
-    const compact = `<button class="collapsed-start" data-start="${n}" style="background:var(--${n})">${I.play}Avvia ${SIDE[n]}</button>`;
+    const expanded = `<div class="sides">${btn('sx')}${btn('dx')}</div>${canResume ? `<button class="resume" data-t="resume" data-session="${l.id}" data-side="${l.lastSide}">${I.play}${T('continue_feed', hm(l.start), sideShort(l.lastSide))}</button>` : ''}`;
+    const compact = `<button class="collapsed-start" data-start="${n}" style="background:var(--${n})">${I.play}${T('start_side', sideFull(n))}</button>`;
     h.innerHTML = `
-      <div class="label">Prossima poppata <button class="chev ${collapsed?'':'open'}" data-collapse>${I.chevron}</button></div>
-      <div class="big">Inizia dalla <em class="c-${n}">${SIDE[n].toLowerCase()}</em></div>
-      <div class="sub" id="ago">${lm ? '' : 'Nessun pasto registrato'}</div>
+      <div class="label">${T('next_feed')} <button class="chev ${collapsed?'':'open'}" data-collapse>${I.chevron}</button></div>
+      <div class="big">${T('start_from', `<em class="c-${n}">${sideFull(n).toLowerCase()}</em>`)}</div>
+      <div class="sub" id="ago">${lm ? '' : T('no_meal')}</div>
       ${collapsed ? compact : expanded}`;
   }
   tick();
@@ -685,8 +991,8 @@ function renderNap(){
   const c = $('#napcard');
   if (!S.sleep){ c.innerHTML = ''; return; }
   c.innerHTML = `<div class="card napc"><span class="ic nap">${I.moon}</span>
-    <div class="main"><b id="napclk">–</b><span>Dorme dalle ${hm(S.sleep.start)}</span></div>
-    <button data-wake>Si è svegliato</button></div>`;
+    <div class="main"><b id="napclk">–</b><span>${T('sleeping_since', hm(S.sleep.start))}</span></div>
+    <button data-wake>${T('woke_up')}</button></div>`;
   tick();
 }
 
@@ -694,7 +1000,7 @@ function renderPump(){
   const c = $('#pumpcard'), on = S.set.remOn && S.set.notif;
   c.innerHTML = `<div class="card pumpc"><span class="ic pump">${I.drop}</span>
     <div class="main">
-      <span class="lbl">Ultima tirata</span>
+      <span class="lbl">${T('last_pump_lbl')}</span>
       <b id="pumpago">—</b>
       <span class="next" id="pumpnext"></span>
     </div>
@@ -706,29 +1012,29 @@ function renderPump(){
 }
 
 function tick(){
-  $('#date').textContent = new Date(now()).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
+  $('#date').textContent = new Date(now()).toLocaleDateString(locale(),{weekday:'long',day:'numeric',month:'long'});
   const t = S.timer, ss = $('#sess'), c = $('#clk');
   if (t && t.start){
     if (c) c.textContent = clock((now()-t.start)/1000);
-    if (ss) ss.textContent = segsOf(t.session).length ? 'Totale poppata ' + clock(sessionSec()) : 'iniziata alle ' + hm(t.start);
+    if (ss) ss.textContent = segsOf(t.session).length ? T('feed_total', clock(sessionSec())) : T('started_at', hm(t.start));
   } else if (t){
     if (c) c.textContent = clock((now()-t.pausedAt)/1000);
-    if (ss) ss.textContent = 'In pausa · finora ' + clock(sessionSec()) + ' di poppata';
+    if (ss) ss.textContent = T('paused_sofar', clock(sessionSec()));
   } else {
     const a = $('#ago'), lm = lastMeal();
-    if (a && lm) a.textContent = 'Ultimo pasto ' + ago(now()-lm) + ' · alle ' + hm(lm);
+    if (a && lm) a.textContent = T('last_meal_at', ago(now()-lm), hm(lm));
   }
   const nc = $('#napclk');
   if (nc && S.sleep) nc.textContent = hDur(now()-S.sleep.start);
   const pa = $('#pumpago'), pn = $('#pumpnext'), lp = lastPump();
-  if (pa) pa.textContent = lp ? ago(now()-lp) : 'Nessuna tirata';
+  if (pa) pa.textContent = lp ? ago(now()-lp) : T('no_pump');
   if (pn){
-    if (!S.set.notif) pn.textContent = 'Notifiche spente';
-    else if (!S.set.remOn) pn.textContent = 'Promemoria spenti';
-    else if (!lp) pn.textContent = 'Promemoria ogni ' + pumpH() + ' h' + (S.set.nightMute?' · silenzioso 22–7':'');
+    if (!S.set.notif) pn.textContent = T('notif_off');
+    else if (!S.set.remOn) pn.textContent = T('reminders_off');
+    else if (!lp) pn.textContent = T('reminder_every', pumpH()) + (S.set.nightMute?T('silent_suffix'):'');
     else {
       const d = pumpDue() - now();
-      pn.textContent = (d>0 ? 'Prossimo promemoria tra ' + hDur(d) : 'In ritardo di ' + hDur(-d)) + (S.set.nightMute?' · 🌙':'');
+      pn.textContent = (d>0 ? T('next_reminder_in', hDur(d)) : T('overdue_by', hDur(-d))) + (S.set.nightMute?' · 🌙':'');
     }
   }
 }
@@ -740,11 +1046,11 @@ function renderStats(){
   const meals = new Set(b.map(e=>e.session)).size + bib.length;
   const sum = (a,f) => a.reduce((x,e)=>x+f(e),0);
   const st = [
-    [meals, 'pasti'],
-    [Math.round(sum(b,e=>e.dur)/60)+'′', 'al seno'],
-    [sum(bib,e=>e.ml), 'ml biber.'],
-    [hShort(sleepIn(midnight(now()), now())), 'nanna'],
-    [sum(today.filter(e=>e.type==='tiralatte'),e=>e.ml), 'ml tirati']
+    [meals, T('stat_meals')],
+    [Math.round(sum(b,e=>e.dur)/60)+'′', T('stat_breast')],
+    [sum(bib,e=>e.ml), T('stat_bottle')],
+    [hShort(sleepIn(midnight(now()), now())), T('stat_nap')],
+    [sum(today.filter(e=>e.type==='tiralatte'),e=>e.ml), T('stat_pumped')]
   ];
   $('#stats').innerHTML = st.map(([v,l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
 }
@@ -769,7 +1075,7 @@ function renderList(){
     : customE().map(e=>({kind:'custom',t:e.t,e,ids:[e.id]}));
   const items = src.sort((a,b)=>b.t-a.t).slice(0,150);
   ITEMS = items;
-  if (!items.length){ $('#list').innerHTML = `<div class="empty">Ancora niente qui</div>`; return; }
+  if (!items.length){ $('#list').innerHTML = `<div class="empty">${T('nothing_here')}</div>`; return; }
   const groups = [];
   for (const it of items){
     const k = dayKey(it.t);
@@ -784,10 +1090,10 @@ function renderList(){
       const sec = meals.filter(i=>i.kind==='seno').reduce((a,i)=>a+i.segs.reduce((x,s)=>x+s.dur,0),0);
       const ml = meals.filter(i=>i.kind==='biberon').reduce((a,i)=>a+i.e.ml,0);
       const m0 = midnight(g.t), sl = sleepIn(m0, Math.min(m0+864e5, now()));
-      tot = `${meals.length} pasti · ${Math.round(sec/60)}′ seno${ml?' · '+ml+' ml':''}${sl?' · '+hShort(sl)+' nanna':''}`;
+      tot = `${meals.length} ${T('stat_meals')} · ${Math.round(sec/60)}′ ${T('w_breast')}${ml?' · '+ml+' ml':''}${sl?' · '+hShort(sl)+' '+T('stat_nap'):''}`;
     } else if (tab==='pump'){ tot = g.items.reduce((a,i)=>a+i.e.ml,0) + ' ml'; }
-    else if (tab==='med'){ tot = g.items.length + (g.items.length===1?' dose':' dosi'); }
-    else { tot = g.items.length + (g.items.length===1?' voce':' voci'); }
+    else if (tab==='med'){ tot = g.items.length + ' ' + (g.items.length===1?T('w_dose'):T('w_doses')); }
+    else { tot = g.items.length + ' ' + (g.items.length===1?T('w_entry'):T('w_entries')); }
     html += `<div class="day"><span>${dayLabel(g.t)}</span><span>${tot}</span></div>`;
     html += g.items.map(rowHTML).join('');
   }
@@ -798,35 +1104,35 @@ function rowHTML(it){
   let ic, title, sub, cls = 'row';
   if (it.kind==='seno'){
     ic = `<span class="ic ${it.segs[0].side}">${I.heart}</span>`;
-    title = 'Seno';
-    sub = it.segs.map(s=>`<span class="chip ${s.side}">${s.side.toUpperCase()} ${mins(s.dur)}</span>`).join('');
+    title = T('r_breast');
+    sub = it.segs.map(s=>`<span class="chip ${s.side}">${sideShort(s.side)} ${mins(s.dur)}</span>`).join('');
     const pauses = it.segs.slice(1).filter((s,i) => s.t - (it.segs[i].t + it.segs[i].dur*1000) > 90000).length;
-    if (pauses) sub += `<span class="chip pz">${pauses} pausa${pauses>1?'e':''}</span>`;
+    if (pauses) sub += `<span class="chip pz">${pauses} ${pauses>1?T('w_pauses'):T('w_pause')}</span>`;
   } else if (it.kind==='biberon'){
     ic = `<span class="ic bot">${I.bottle}</span>`;
     title = it.e.ml + ' ml';
-    sub = 'Biberon · ' + (it.e.milk==='formula' ? 'artificiale' : 'latte materno');
+    sub = T('q_bottle') + ' · ' + (it.e.milk==='formula' ? T('milk_formula_lc') : T('milk_breast_lc'));
   } else if (it.kind==='sonno'){
     cls = 'row napr';
     ic = `<span class="ic nap">${I.moon}</span>`;
-    title = 'Nanna · ' + hDur(it.e.end - it.e.t);
+    title = T('q_nap') + ' · ' + hDur(it.e.end - it.e.t);
     sub = `${hm(it.e.t)} → ${hm(it.e.end)}`;
   } else if (it.kind==='farmaco'){
     ic = `<span class="ic med">${I.pill}</span>`;
-    title = it.e.name || 'Farmaco';
-    sub = it.e.dose ? it.e.dose : 'Somministrato';
+    title = it.e.name || T('w_med');
+    sub = it.e.dose ? it.e.dose : T('given');
   } else if (it.kind==='custom'){
-    const def = ctypeDef(it.e.ctype) || {name:'Dato', icon:'star', color:'teal', kind:'event'};
+    const def = ctypeDef(it.e.ctype) || {name:T('data_default'), icon:'star', color:'teal', kind:'event'};
     ic = `<span class="ic ${cCls(def)}">${cIcon(def)}</span>`;
     const hasVal = def.kind==='measure' && it.e.val!=null;
     title = hasVal ? fmtNum(it.e.val) + (def.unit?' '+escHTML(def.unit):'') : escHTML(def.name);
-    sub = hasVal ? escHTML(def.name) + (it.e.note?' · '+escHTML(it.e.note):'') : (it.e.note?escHTML(it.e.note):'Registrato');
+    sub = hasVal ? escHTML(def.name) + (it.e.note?' · '+escHTML(it.e.note):'') : (it.e.note?escHTML(it.e.note):T('recorded'));
   } else {
     ic = `<span class="ic pump">${I.drop}</span>`;
     title = it.e.ml + ' ml';
-    sub = `<span class="chip ${it.e.side}">${SIDE[it.e.side]}</span>`;
+    sub = `<span class="chip ${it.e.side}">${sideFull(it.e.side)}</span>`;
   }
-  const gap = it.gap ? `<div class="gap">${hDur(it.gap)} dal pasto prima${it.slept>=60000?` · <i>dormito ${hDur(it.slept)}</i>`:''}</div>` : '';
+  const gap = it.gap ? `<div class="gap">${T('since_prev', hDur(it.gap))}${it.slept>=60000?` · <i>${T('slept_gap', hDur(it.slept))}</i>`:''}</div>` : '';
   return `<button class="${cls}" data-row="${idx}">${ic}<div class="main"><b>${title}</b><div>${sub}</div>${gap}</div><time>${hm(it.t)}</time></button>`;
 }
 
@@ -854,13 +1160,13 @@ function localInput(t){ const d=new Date(t); return d.getFullYear()+'-'+pad(d.ge
 const fromInput = v => v ? new Date(v).getTime() : NaN;
 function syncInputs(){ document.querySelectorAll('#sheet [data-f]').forEach(i => SH[i.dataset.f] = i.value); }
 const whenField = (label) => field(label,
-  chips('tm', [['now','Adesso'],[15,'15′ fa'],[30,'30′ fa'],[60,'1 h fa'],['custom','Altro…']], SH.tm) +
+  chips('tm', [['now',T('now_label')],[15,T('ago_suffix','15′')],[30,T('ago_suffix','30′')],[60,T('ago_suffix','1 h')],['custom',T('other_dots')]], SH.tm) +
   (SH.tm==='custom' ? dt('custom', SH.custom || localInput(now())) : ''));
 function whenValue(){ if (SH.tm === 'custom') return fromInput(SH.custom) || now(); return now() - (typeof SH.tm === 'number' ? SH.tm*60000 : 0); }
 
 function allQuickItems(){
   const items = [];
-  for (const k of ['bottle','pump','nap','farmaco']){ const m=QMETA[k]; items.push({key:k, name:m.label, icls:m.cls, icon:I[m.icon]}); }
+  for (const k of ['bottle','pump','nap','farmaco']){ const m=QMETA[k]; items.push({key:k, name:T(m.lk), icls:m.cls, icon:I[m.icon]}); }
   for (const c of ctypes()) items.push({key:'custom:'+c.id, name:c.name, icls:cCls(c), icon:cIcon(c)});
   return items;
 }
@@ -877,195 +1183,196 @@ function quickEditorHTML(){
 }
 function typesEditorHTML(){
   const cs = ctypes();
-  if (!cs.length) return `<div class="hint" style="margin:0 0 8px">Nessuno. Aggiungine uno per tracciare peso, bagnetto, pannolini…</div>`;
-  return cs.map(c=>`<div class="typerow"><span class="ic ${cCls(c)}">${cIcon(c)}</span><div class="nm"><b>${escHTML(c.name)}</b><span>${c.kind==='measure'?('Misura'+(c.unit?' · '+escHTML(c.unit):'')):'Evento'}</span></div><button class="rm" data-deltype="${c.id}">×</button></div>`).join('');
+  if (!cs.length) return `<div class="hint" style="margin:0 0 8px">${T('no_custom_hint')}</div>`;
+  return cs.map(c=>`<div class="typerow"><span class="ic ${cCls(c)}">${cIcon(c)}</span><div class="nm"><b>${escHTML(c.name)}</b><span>${c.kind==='measure'?(T('kind_measure')+(c.unit?' · '+escHTML(c.unit):'')):T('kind_event')}</span></div><button class="rm" data-deltype="${c.id}">×</button></div>`).join('');
 }
 function drawSheet(){
   const s = SH, k = s.kind;
   let h = '<div class="grab"></div>';
 
   if (k === 'settings'){
-    h += `<h2><span class="ic man">${I.gear}</span>Impostazioni</h2>`;
-    h += field('Nome del bambino', `<input data-f="babyName" class="nameinput" value="${escAttr(S.set.babyName)}">`);
-    h += `<div class="setrow"><div><div class="lab">Notifiche</div><div class="sub2">Promemoria tiralatte e farmaci</div></div>${sw('notif', S.set.notif)}</div>`;
-    h += field('Tipo di avviso', seg('alarmMode', [['notifica','Notifica'],['sveglia','Sveglia']], S.set.alarmMode) +
-         `<div class="hint" style="margin:8px 0 0">La sveglia suona a tutto schermo, a volume allarme e con vibrazione — anche se il telefono è silenzioso o bloccato — finché non premi «Ferma».</div>`);
+    h += `<h2><span class="ic man">${I.gear}</span>${T('set_title')}</h2>`;
+    h += field(T('baby_name'), `<input data-f="babyName" class="nameinput" value="${escAttr(S.set.babyName)}">`);
+    h += `<div class="setrow"><div><div class="lab">${T('notifications')}</div><div class="sub2">${T('notif_sub')}</div></div>${sw('notif', S.set.notif)}</div>`;
+    h += field(T('alert_type'), seg('alarmMode', [['notifica',T('alert_notif')],['sveglia',T('alert_alarm')]], S.set.alarmMode) +
+         `<div class="hint" style="margin:8px 0 0">${T('alarm_hint')}</div>`);
     if (S.set.alarmMode==='sveglia'){
-      h += field('Melodia (tocca per ascoltare)', chips('alarmSound', MELODIES, S.set.alarmSound));
-      h += field('Feedback', seg('alarmFeedback', [['both','Suono + vibr.'],['sound','Solo suono'],['vibe','Solo vibr.']], S.set.alarmFeedback));
-      if (S.set.alarmFeedback!=='vibe') h += field('Volume sveglia', amount('alarmVolume', S.set.alarmVolume, '%'));
-      h += `<button class="save edit" style="margin:-8px 0 20px" data-act="testAlarm">Prova la sveglia (tra 10 s)</button>`;
+      h += field(T('melody_label'), chips('alarmSound', melodies(), S.set.alarmSound));
+      h += field(T('feedback_label'), seg('alarmFeedback', [['both',T('fb_both')],['sound',T('fb_sound')],['vibe',T('fb_vibe')]], S.set.alarmFeedback));
+      if (S.set.alarmFeedback!=='vibe') h += field(T('alarm_volume'), amount('alarmVolume', S.set.alarmVolume, '%'));
+      h += `<button class="save edit" style="margin:-8px 0 20px" data-act="testAlarm">${T('test_alarm')}</button>`;
     }
-    h += field('Promemoria tiralatte · ogni', amount('pumpHours', pumpH(), pumpH()===1?'ora':'ore'));
-    h += field('Tema', seg('theme', [['auto','Auto'],['light','Chiaro'],['dark','Scuro']], S.set.theme));
-    h += `<div class="label" style="margin:16px 0 6px">Tasti in homepage</div>`;
+    h += field(T('pump_every'), amount('pumpHours', pumpH(), pumpH()===1?T('unit_hour'):T('unit_hours')));
+    h += field(T('theme'), seg('theme', [['auto',T('theme_auto')],['light',T('theme_light')],['dark',T('theme_dark')]], S.set.theme));
+    h += field(T('language'), chips('lang', LANGNAMES.map(([v,l])=> [v, v==='auto'?T('__lang_auto'):l]), S.set.lang||'auto'));
+    h += `<div class="label" style="margin:16px 0 6px">${T('home_buttons')}</div>`;
     h += quickEditorHTML();
-    h += `<div class="label" style="margin:18px 0 6px">Dati personalizzati</div>`;
+    h += `<div class="label" style="margin:18px 0 6px">${T('custom_data')}</div>`;
     h += typesEditorHTML();
-    h += `<button class="setrow" data-act="newType" style="width:100%;text-align:left;background:none"><div><div class="lab">Aggiungi un dato…</div><div class="sub2">Es. peso, bagnetto, pannolino</div></div><span class="sub2">＋</span></button>`;
-    h += `<button class="setrow" data-act="tutorial" style="width:100%;text-align:left;background:none"><div><div class="lab">Rivedi il tutorial</div><div class="sub2">Come si usa Poppy</div></div><span class="sub2">›</span></button>`;
+    h += `<button class="setrow" data-act="newType" style="width:100%;text-align:left;background:none"><div><div class="lab">${T('add_data')}</div><div class="sub2">${T('add_data_sub')}</div></div><span class="sub2">＋</span></button>`;
+    h += `<button class="setrow" data-act="tutorial" style="width:100%;text-align:left;background:none"><div><div class="lab">${T('review_tutorial')}</div><div class="sub2">${T('how_to_use')}</div></div><span class="sub2">›</span></button>`;
     const meds = Object.entries(S.set.meds||{}).filter(([n,m])=>m&&m.on);
     if (meds.length){
-      h += `<div class="label" style="margin:16px 0 2px">Promemoria farmaci</div>`;
+      h += `<div class="label" style="margin:16px 0 2px">${T('med_reminders')}</div>`;
       for (const [n,m] of meds){
-        const desc = m.mode==='daily' ? ('ogni giorno alle '+m.time) : ('ogni '+m.hours+' h');
+        const desc = m.mode==='daily' ? T('every_day_at', m.time) : T('every_h', m.hours);
         h += `<div class="setrow"><div><div class="lab">${escAttr(n)}</div><div class="sub2">${desc}</div></div>${sw('med:'+n, true)}</div>`;
       }
     }
-    h += `<div class="label" style="margin:18px 0 2px">Sincronizzazione</div>`;
-    h += `<button class="setrow" data-act="sync" style="width:100%;text-align:left;background:none"><div><div class="lab">Sincronizza con l'altro genitore</div><div class="sub2">${SYNC.on ? 'Collegato · codice '+SYNC.code : 'Stesso bambino su due telefoni'}</div></div><span class="sub2">${SYNC.on?'✓':'›'}</span></button>`;
-    h += `<div class="label" style="margin:18px 0 2px">Community</div>`;
-    h += `<button class="setrow" data-act="ideas" style="width:100%;text-align:left;background:none"><div><div class="lab">Spazio idee</div><div class="sub2">Suggerisci e vota i miglioramenti</div></div><span class="sub2">›</span></button>`;
-    h += `<button class="setrow" data-act="supportAd" style="width:100%;text-align:left;background:none"><div><div class="lab">Supporta con una pubblicità</div><div class="sub2">Guarda un annuncio per sostenere l'app</div></div><span class="sub2">›</span></button>`;
-    h += `<button class="save edit" data-act="closeSettings">Fatto</button>`;
+    h += `<div class="label" style="margin:18px 0 2px">${T('sync_sect')}</div>`;
+    h += `<button class="setrow" data-act="sync" style="width:100%;text-align:left;background:none"><div><div class="lab">${T('sync_with')}</div><div class="sub2">${SYNC.on ? T('sync_linked', SYNC.code) : T('sync_same_baby')}</div></div><span class="sub2">${SYNC.on?'✓':'›'}</span></button>`;
+    h += `<div class="label" style="margin:18px 0 2px">${T('community')}</div>`;
+    h += `<button class="setrow" data-act="ideas" style="width:100%;text-align:left;background:none"><div><div class="lab">${T('ideas_space')}</div><div class="sub2">${T('ideas_sub')}</div></div><span class="sub2">›</span></button>`;
+    h += `<button class="setrow" data-act="supportAd" style="width:100%;text-align:left;background:none"><div><div class="lab">${T('support_ad')}</div><div class="sub2">${T('support_ad_sub')}</div></div><span class="sub2">›</span></button>`;
+    h += `<button class="save edit" data-act="closeSettings">${T('done')}</button>`;
     $('#sheet').innerHTML = h; return;
   }
 
   if (k === 'sync'){
-    h += `<h2><span class="ic pump">${I.drop}</span>Sincronizza</h2>`;
+    h += `<h2><span class="ic pump">${I.drop}</span>${T('sync_title')}</h2>`;
     if (!window.PoppySync || !window.PoppySync.ready){
-      h += `<div class="hint">La sincronizzazione richiede una connessione a internet. Riprova quando sei online.</div>`;
-      h += `<button class="save edit" data-act="closeSettings">Chiudi</button>`;
+      h += `<div class="hint">${T('need_net_long')}</div>`;
+      h += `<button class="save edit" data-act="closeSettings">${T('close')}</button>`;
     } else if (SYNC.on){
-      h += `<div class="field"><span class="label">Codice di condivisione</span><div class="code-box">${SYNC.code||'—'}</div></div>`;
-      h += `<div class="hint">Condividi questo codice con l'altro genitore: dalla sua app, Impostazioni → Sincronizza → "Inserisci codice".</div>`;
-      h += `<button class="save del" data-act="syncUnlink">Scollega questo telefono</button>`;
+      h += `<div class="field"><span class="label">${T('share_code_lbl')}</span><div class="code-box">${SYNC.code||'—'}</div></div>`;
+      h += `<div class="hint">${T('share_code_hint')}</div>`;
+      h += `<button class="save del" data-act="syncUnlink">${T('unlink_phone')}</button>`;
     } else {
-      h += `<div class="hint">Collega due telefoni allo stesso bambino: le voci restano sincronizzate.</div>`;
+      h += `<div class="hint">${T('sync_intro')}</div>`;
       const hasGoogle = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.FirebaseAuthentication;
       const gOn = window.PoppySync.isGoogle && window.PoppySync.isGoogle();
       if (hasGoogle){
         h += gOn
-          ? `<div class="setrow"><div><div class="lab">Accesso Google attivo</div><div class="sub2">Il collegamento è legato al tuo account</div></div><span class="sub2">✓</span></div>`
-          : `<button class="save edit" data-act="syncGoogle">Accedi con Google (consigliato)</button><div class="hint" style="margin:8px 0 16px">Facoltativo: lega il collegamento al tuo account Google (sopravvive a reinstallazioni).</div>`;
+          ? `<div class="setrow"><div><div class="lab">${T('google_active')}</div><div class="sub2">${T('google_active_sub')}</div></div><span class="sub2">✓</span></div>`
+          : `<button class="save edit" data-act="syncGoogle">${T('google_signin')}</button><div class="hint" style="margin:8px 0 16px">${T('google_hint')}</div>`;
       }
-      h += `<button class="save pump" data-act="syncCreate">Crea un codice (sono il primo)</button>`;
-      h += `<div class="field" style="margin-top:18px"><span class="label">Oppure inserisci un codice</span><input data-f="joinCode" class="nameinput" placeholder="ES. AB12CD34" autocapitalize="characters" style="text-transform:uppercase"></div>`;
-      h += `<button class="save edit" data-act="syncJoin">Collega con il codice</button>`;
+      h += `<button class="save pump" data-act="syncCreate">${T('create_code')}</button>`;
+      h += `<div class="field" style="margin-top:18px"><span class="label">${T('or_enter_code')}</span><input data-f="joinCode" class="nameinput" placeholder="ES. AB12CD34" autocapitalize="characters" style="text-transform:uppercase"></div>`;
+      h += `<button class="save edit" data-act="syncJoin">${T('link_with_code')}</button>`;
     }
     $('#sheet').innerHTML = h; return;
   }
 
   if (k === 'ideas'){
-    h += `<h2><span class="ic sx">${I.heart}</span>Spazio idee</h2>`;
+    h += `<h2><span class="ic sx">${I.heart}</span>${T('ideas_space')}</h2>`;
     if (!window.PoppySync || !window.PoppySync.ready){
-      h += `<div class="hint">Richiede una connessione a internet.</div><button class="save edit" data-act="closeSettings">Chiudi</button>`;
+      h += `<div class="hint">${T('need_net_short')}</div><button class="save edit" data-act="closeSettings">${T('close')}</button>`;
       $('#sheet').innerHTML = h; return;
     }
-    h += `<div class="field"><input data-f="ideaText" class="nameinput" placeholder="Proponi un miglioramento…" maxlength="200" value="${escAttr(s.ideaText||'')}"></div>`;
-    h += `<button class="save sx" data-act="ideaAdd" style="background:var(--sx)">Proponi</button>`;
-    h += `<div class="hint" style="margin:14px 0 6px">Tocca il cuore per votare. Le idee più votate verranno implementate.</div>`;
+    h += `<div class="field"><input data-f="ideaText" class="nameinput" placeholder="${T('idea_ph')}" maxlength="200" value="${escAttr(s.ideaText||'')}"></div>`;
+    h += `<button class="save sx" data-act="ideaAdd" style="background:var(--sx)">${T('propose')}</button>`;
+    h += `<div class="hint" style="margin:14px 0 6px">${T('ideas_hint')}</div>`;
     const mine = window.PoppySync.myUid && window.PoppySync.myUid();
     const list = window.IDEAS || [];
     h += list.length ? list.map(it => {
       const voted = it.voters && mine && it.voters.includes(mine);
       return `<button class="row" data-idea="${it.id}" data-voted="${voted?1:0}" style="margin-top:8px"><span class="ic ${voted?'sx':'man'}">${I.heart}</span><div class="main"><b>${escAttr(it.text)}</b></div><time>${it.votes||0}</time></button>`;
-    }).join('') : `<div class="empty">Ancora nessuna idea. Scrivi la prima!</div>`;
+    }).join('') : `<div class="empty">${T('no_ideas')}</div>`;
     $('#sheet').innerHTML = h; return;
   }
 
   if (k === 'farmaco'){
-    h += `<h2><span class="ic med">${I.pill}</span>${s.edit ? 'Modifica farmaco' : 'Farmaci / integratori'}</h2>`;
-    h += field('Nome', `<input data-f="name" class="nameinput" placeholder="Es. Vitamina D" value="${escAttr(s.name)}">`);
-    h += field('Dose (facoltativa)', `<input data-f="dose" class="nameinput" placeholder="Es. 3 gocce · 400 UI" value="${escAttr(s.dose)}">`);
-    h += s.edit ? field('Quando', dt('custom', s.custom)) : whenField('Quando');
-    h += field('Promemoria', seg('remOn', [['false','No'],['true','Sì']], s.remOn));
+    h += `<h2><span class="ic med">${I.pill}</span>${s.edit ? T('med_edit') : T('med_title')}</h2>`;
+    h += field(T('name'), `<input data-f="name" class="nameinput" placeholder="${T('med_name_ph')}" value="${escAttr(s.name)}">`);
+    h += field(T('dose_opt'), `<input data-f="dose" class="nameinput" placeholder="${T('dose_ph')}" value="${escAttr(s.dose)}">`);
+    h += s.edit ? field(T('when'), dt('custom', s.custom)) : whenField(T('when'));
+    h += field(T('reminder'), seg('remOn', [['false',T('no')],['true',T('yes')]], s.remOn));
     if (s.remOn){
       h += `<div class="medrem">`;
-      h += field('Tipo', seg('remMode', [['daily','Ogni giorno'],['interval','A intervalli']], s.remMode));
-      if (s.remMode==='daily') h += field('Ora', `<input type="time" data-f="remTime" value="${s.remTime}">`);
-      else h += field('Ogni', amount('remHours', s.remHours, 'ore'));
+      h += field(T('type'), seg('remMode', [['daily',T('every_day')],['interval',T('at_intervals')]], s.remMode));
+      if (s.remMode==='daily') h += field(T('time'), `<input type="time" data-f="remTime" value="${s.remTime}">`);
+      else h += field(T('every'), amount('remHours', s.remHours, T('unit_hours')));
       h += `</div>`;
     }
-    h += `<button class="save ${s.edit?'edit':'nap'}" data-act="saveMed">${s.edit?'Salva modifiche':'Salva'}</button>`;
+    h += `<button class="save ${s.edit?'edit':'nap'}" data-act="saveMed">${s.edit?T('save_changes'):T('save')}</button>`;
     $('#sheet').innerHTML = h; return;
   }
 
   if (k === 'detail'){
     const it = s.item;
     const rows = it.kind==='seno'
-      ? [['Inizio', hm(it.t)], ...it.segs.map(x=>[SIDE[x.side] + ' · ' + hm(x.t), clock(x.dur)+' min'])]
-      : it.kind==='biberon' ? [['Ora', hm(it.t)], ['Quantità', it.e.ml+' ml'], ['Latte', it.e.milk==='formula'?'Artificiale':'Materno']]
-      : it.kind==='sonno'   ? [['Addormentato', hm(it.e.t)], ['Sveglio', hm(it.e.end)], ['Durata', hDur(it.e.end-it.e.t)]]
-      : it.kind==='farmaco' ? [['Nome', it.e.name||'—'], ['Dose', it.e.dose||'—'], ['Ora', hm(it.t)]]
-      : it.kind==='custom' ? (()=>{ const def=ctypeDef(it.e.ctype)||{}; const r=[['Nome', escHTML(def.name||'Dato')]]; if(def.kind==='measure') r.push(['Valore', (it.e.val!=null?fmtNum(it.e.val):'—')+(def.unit?' '+escHTML(def.unit):'')]); if(it.e.note) r.push(['Nota', escHTML(it.e.note)]); r.push(['Ora', hm(it.t)]); return r; })()
-      :                       [['Ora', hm(it.t)], ['Quantità', it.e.ml+' ml'], ['Lato', SIDE[it.e.side]]];
-    const name = it.kind==='custom' ? escHTML((ctypeDef(it.e.ctype)||{}).name||'Dato') : {seno:'Poppata al seno', biberon:'Biberon', sonno:'Nanna', farmaco:'Farmaco', pump:'Tiralatte'}[it.kind];
+      ? [[T('d_start'), hm(it.t)], ...it.segs.map(x=>[sideFull(x.side) + ' · ' + hm(x.t), clock(x.dur)+' min'])]
+      : it.kind==='biberon' ? [[T('time'), hm(it.t)], [T('d_qty'), it.e.ml+' ml'], [T('d_milk'), it.e.milk==='formula'?T('milk_formula'):T('milk_breast')]]
+      : it.kind==='sonno'   ? [[T('d_asleep'), hm(it.e.t)], [T('d_awake'), hm(it.e.end)], [T('d_duration'), hDur(it.e.end-it.e.t)]]
+      : it.kind==='farmaco' ? [[T('name'), it.e.name||'—'], [T('d_dose'), it.e.dose||'—'], [T('time'), hm(it.t)]]
+      : it.kind==='custom' ? (()=>{ const def=ctypeDef(it.e.ctype)||{}; const r=[[T('name'), escHTML(def.name||T('data_default'))]]; if(def.kind==='measure') r.push([T('d_value'), (it.e.val!=null?fmtNum(it.e.val):'—')+(def.unit?' '+escHTML(def.unit):'')]); if(it.e.note) r.push([T('d_note'), escHTML(it.e.note)]); r.push([T('time'), hm(it.t)]); return r; })()
+      :                       [[T('time'), hm(it.t)], [T('d_qty'), it.e.ml+' ml'], [T('d_side'), sideFull(it.e.side)]];
+    const name = it.kind==='custom' ? escHTML((ctypeDef(it.e.ctype)||{}).name||T('data_default')) : {seno:T('title_breastfeed'), biberon:T('q_bottle'), sonno:T('q_nap'), farmaco:T('w_med'), pump:T('q_pump')}[it.kind];
     h += `<h2>${name}</h2>
       <div class="detail">${rows.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')}</div>
       <div class="two">
-        <button class="save del ${s.confirm?'confirm':''}" data-act="del">${s.confirm?'Conferma':'Elimina'}</button>
-        <button class="save edit" data-act="edit">Modifica</button>
+        <button class="save del ${s.confirm?'confirm':''}" data-act="del">${s.confirm?T('confirm'):T('delete')}</button>
+        <button class="save edit" data-act="edit">${T('edit_btn')}</button>
       </div>`;
     $('#sheet').innerHTML = h; return;
   }
 
   if (k === 'editSeno'){
-    h += `<h2><span class="ic ${s.segs[0].side}">${I.heart}</span>Modifica poppata</h2>`;
-    h += field('Iniziata', dt('start', s.start));
-    h += field('Lati e durata', s.segs.map((g,i) => `<div class="segrow">
-        ${seg('side', [['sx','SX'],['dx','DX']], g.side, `data-i="${i}"`)}
+    h += `<h2><span class="ic ${s.segs[0].side}">${I.heart}</span>${T('edit_feed')}</h2>`;
+    h += field(T('started'), dt('start', s.start));
+    h += field(T('sides_dur'), s.segs.map((g,i) => `<div class="segrow">
+        ${seg('side', [['sx',T('sh_left')],['dx',T('sh_right')]], g.side, `data-i="${i}"`)}
         ${amount('segmin', g.min, 'min', true, `data-i="${i}"`)}</div>`).join(''));
-    h += `<button class="save edit" data-act="saveSeno">Salva modifiche</button>`;
+    h += `<button class="save edit" data-act="saveSeno">${T('save_changes')}</button>`;
     $('#sheet').innerHTML = h; return;
   }
 
   if (k === 'nap'){
     const editing = !!s.edit;
-    h += `<h2><span class="ic nap">${I.moon}</span>${editing ? 'Modifica nanna' : 'Nanna'}</h2>`;
+    h += `<h2><span class="ic nap">${I.moon}</span>${editing ? T('edit_nap') : T('q_nap')}</h2>`;
     if (editing){
-      h += field('Si è addormentato', dt('start', s.start));
-      h += field('Si è svegliato', dt('end', s.end));
-      h += `<button class="save nap" data-act="saveNap">Salva modifiche</button>`;
+      h += field(T('fell_asleep'), dt('start', s.start));
+      h += field(T('woke_up'), dt('end', s.end));
+      h += `<button class="save nap" data-act="saveNap">${T('save_changes')}</button>`;
     } else {
-      h += whenField('Si è addormentato');
-      if (!S.sleep) h += field('Adesso', seg('still', [['true','Dorme ancora'],['false','Già sveglio']], s.still));
-      else h += `<div class="hint">Sta già dormendo: qui registri una nanna passata.</div>`;
+      h += whenField(T('fell_asleep'));
+      if (!S.sleep) h += field(T('now_label'), seg('still', [['true',T('still_sleeping')],['false',T('already_awake')]], s.still));
+      else h += `<div class="hint">${T('past_nap_hint')}</div>`;
       if (!s.still || S.sleep)
-        h += field('Ha dormito', amount('napMin', hDur(s.napMin*60000).replace(' min',''), s.napMin<60?'min':'', false) +
+        h += field(T('slept_dur'), amount('napMin', hDur(s.napMin*60000).replace(' min',''), s.napMin<60?'min':'', false) +
              chips('napMin', [[30,'30′'],[60,'1 h'],[90,'1h30'],[120,'2 h'],[180,'3 h']], s.napMin));
-      h += `<button class="save nap" data-act="saveNap">${s.still && !S.sleep ? 'Sta dormendo' : 'Salva'}</button>`;
+      h += `<button class="save nap" data-act="saveNap">${s.still && !S.sleep ? T('is_sleeping_btn') : T('save')}</button>`;
     }
     $('#sheet').innerHTML = h; return;
   }
 
   if (k === 'custom'){
-    const def = ctypeDef(s.ctype) || {name:'Dato', kind:'event', unit:'', icon:'star', color:'teal'};
-    h += `<h2><span class="ic ${cCls(def)}">${cIcon(def)}</span>${s.edit?'Modifica · ':''}${escHTML(def.name)}</h2>`;
-    h += s.edit ? field('Quando', dt('custom', s.custom)) : whenField('Quando');
+    const def = ctypeDef(s.ctype) || {name:T('data_default'), kind:'event', unit:'', icon:'star', color:'teal'};
+    h += `<h2><span class="ic ${cCls(def)}">${cIcon(def)}</span>${s.edit?T('edit_btn')+' · ':''}${escHTML(def.name)}</h2>`;
+    h += s.edit ? field(T('when'), dt('custom', s.custom)) : whenField(T('when'));
     if (def.kind==='measure')
-      h += field('Valore'+(def.unit?' ('+escHTML(def.unit)+')':''), `<input type="number" inputmode="decimal" step="any" data-f="val" class="nameinput" placeholder="Es. ${def.unit==='kg'?'4.2':'0'}" value="${escAttr(s.val)}">`);
-    h += field('Nota (facoltativa)', `<input data-f="note" class="nameinput" placeholder="Aggiungi una nota…" value="${escAttr(s.note)}">`);
-    h += `<button class="save ${s.edit?'edit':'nap'}" data-act="saveCustom">${s.edit?'Salva modifiche':'Salva'}</button>`;
+      h += field(T('d_value')+(def.unit?' ('+escHTML(def.unit)+')':''), `<input type="number" inputmode="decimal" step="any" data-f="val" class="nameinput" placeholder="${T('eg')} ${def.unit==='kg'?'4.2':'0'}" value="${escAttr(s.val)}">`);
+    h += field(T('custom_note_opt'), `<input data-f="note" class="nameinput" placeholder="${T('note_ph')}" value="${escAttr(s.note)}">`);
+    h += `<button class="save ${s.edit?'edit':'nap'}" data-act="saveCustom">${s.edit?T('save_changes'):T('save')}</button>`;
     $('#sheet').innerHTML = h; return;
   }
 
   if (k === 'newType'){
-    h += `<h2><span class="ic man">${I.plus}</span>Nuovo dato</h2>`;
-    h += field('Nome', `<input data-f="typeName" class="nameinput" placeholder="Es. Peso, Bagnetto, Pannolino" value="${escAttr(s.typeName)}">`);
-    h += field('Tipo di dato', seg('typeKind', [['event','Evento'],['measure','Misura']], s.typeKind) +
-         `<div class="hint" style="margin:8px 0 0">Evento = solo quando succede (es. bagnetto). Misura = con un valore (es. peso).</div>`);
+    h += `<h2><span class="ic man">${I.plus}</span>${T('new_data')}</h2>`;
+    h += field(T('name'), `<input data-f="typeName" class="nameinput" placeholder="${T('type_name_ph')}" value="${escAttr(s.typeName)}">`);
+    h += field(T('data_type'), seg('typeKind', [['event',T('kind_event')],['measure',T('kind_measure')]], s.typeKind) +
+         `<div class="hint" style="margin:8px 0 0">${T('type_hint')}</div>`);
     if (s.typeKind==='measure')
-      h += field('Unità', chips('typeUnit', [['kg','kg'],['g','g'],['cm','cm'],['°C','°C'],['ml','ml'],['','—']], s.typeUnit) +
-           `<input data-f="typeUnit" class="nameinput" style="margin-top:8px" placeholder="o scrivi un'unità" value="${escAttr(s.typeUnit)}">`);
-    h += field('Icona', `<div class="chips iconpick">${CICONS.map(ic=>`<button data-k="typeIcon" data-v="${ic}" class="iconbtn ${ic===s.typeIcon?'on':''}">${I[ic]}</button>`).join('')}</div>`);
-    h += field('Colore', `<div class="chips">${CCOLORS.map(([v,l])=>`<button data-k="typeColor" data-v="${v}" class="${v===s.typeColor?'on':''}"><span class="ic ${CCLS[v]}" style="width:22px;height:22px;border-radius:7px;vertical-align:middle;display:inline-grid"></span> ${l}</button>`).join('')}</div>`);
-    h += `<button class="save nap" data-act="saveType">Crea</button>`;
+      h += field(T('unit_label'), chips('typeUnit', [['kg','kg'],['g','g'],['cm','cm'],['°C','°C'],['ml','ml'],['','—']], s.typeUnit) +
+           `<input data-f="typeUnit" class="nameinput" style="margin-top:8px" placeholder="${T('unit_custom_ph')}" value="${escAttr(s.typeUnit)}">`);
+    h += field(T('icon_label'), `<div class="chips iconpick">${CICONS.map(ic=>`<button data-k="typeIcon" data-v="${ic}" class="iconbtn ${ic===s.typeIcon?'on':''}">${I[ic]}</button>`).join('')}</div>`);
+    h += field(T('color_label'), `<div class="chips">${ccolors().map(([v,l])=>`<button data-k="typeColor" data-v="${v}" class="${v===s.typeColor?'on':''}"><span class="ic ${CCLS[v]}" style="width:22px;height:22px;border-radius:7px;vertical-align:middle;display:inline-grid"></span> ${l}</button>`).join('')}</div>`);
+    h += `<button class="save nap" data-act="saveType">${T('create')}</button>`;
     $('#sheet').innerHTML = h; return;
   }
 
-  const meta = {bottle:['Biberon','bot','bottle'], pump:['Tiralatte','pump','drop']}[k];
-  h += `<h2><span class="ic ${meta[1]}">${I[meta[2]]}</span>${s.edit ? 'Modifica ' + meta[0].toLowerCase() : meta[0]}</h2>`;
-  h += s.edit ? field('Quando', dt('custom', s.custom)) : whenField('Quando');
+  const meta = {bottle:[T('q_bottle'),'bot','bottle'], pump:[T('q_pump'),'pump','drop']}[k];
+  h += `<h2><span class="ic ${meta[1]}">${I[meta[2]]}</span>${s.edit ? T('edit_btn') + ' ' + meta[0].toLowerCase() : meta[0]}</h2>`;
+  h += s.edit ? field(T('when'), dt('custom', s.custom)) : whenField(T('when'));
   if (k==='bottle'){
-    h += field('Quantità', amount('ml', s.ml, 'ml') + chips('ml', [[30,'30'],[60,'60'],[90,'90'],[120,'120'],[150,'150']], s.ml));
-    h += field('Tipo di latte', seg('milk', [['materno','Materno'],['formula','Artificiale']], s.milk));
+    h += field(T('d_qty'), amount('ml', s.ml, 'ml') + chips('ml', [[30,'30'],[60,'60'],[90,'90'],[120,'120'],[150,'150']], s.ml));
+    h += field(T('milk_type_label'), seg('milk', [['materno',T('milk_breast')],['formula',T('milk_formula')]], s.milk));
   }
   if (k==='pump'){
-    h += field('Quantità', amount('ml', s.ml, 'ml') + chips('ml', [[50,'50'],[80,'80'],[100,'100'],[150,'150'],[200,'200']], s.ml));
-    h += field('Lato', seg('side', [['sx','SX'],['both','Entrambi'],['dx','DX']], s.side));
+    h += field(T('d_qty'), amount('ml', s.ml, 'ml') + chips('ml', [[50,'50'],[80,'80'],[100,'100'],[150,'150'],[200,'200']], s.ml));
+    h += field(T('d_side'), seg('side', [['sx',T('sh_left')],['both',T('side_both')],['dx',T('sh_right')]], s.side));
   }
-  h += `<button class="save ${s.edit?'edit':k}" data-act="save">${s.edit?'Salva modifiche':'Salva'}</button>`;
+  h += `<button class="save ${s.edit?'edit':k}" data-act="save">${s.edit?T('save_changes'):T('save')}</button>`;
   $('#sheet').innerHTML = h;
 }
 
@@ -1101,8 +1408,9 @@ $('#sheet').addEventListener('click', async e => {
       persistSet(); reschedule(); drawSheet(); return;
     }
     if (b.dataset.k === 'theme'){ S.set.theme = b.dataset.v; persistSet(); applyTheme(); drawSheet(); return; }
+    if (b.dataset.k === 'lang'){ S.set.lang = b.dataset.v; persistSet(); setLang(); applyStaticText(); updateNet(); sig=''; applySettings(); drawSheet(); render(); return; }
     if (b.dataset.k === 'alarmMode'){ S.set.alarmMode = b.dataset.v; persistSet(); reschedule(); drawSheet(); return; }
-    if (b.dataset.k === 'alarmSound'){ S.set.alarmSound = b.dataset.v; persistSet(); reschedule(); const pa=PALARM(); if(pa && pa.preview) pa.preview({sound:b.dataset.v, volume:S.set.alarmVolume}).catch(()=>{}); else toast('Anteprima disponibile nell\'app'); drawSheet(); return; }
+    if (b.dataset.k === 'alarmSound'){ S.set.alarmSound = b.dataset.v; persistSet(); reschedule(); const pa=PALARM(); if(pa && pa.preview) pa.preview({sound:b.dataset.v, volume:S.set.alarmVolume}).catch(()=>{}); else toast(T('preview_in_app')); drawSheet(); return; }
     if (b.dataset.k === 'alarmFeedback'){ S.set.alarmFeedback = b.dataset.v; persistSet(); reschedule(); drawSheet(); return; }
     if (b.dataset.step === 'pumpHours'){ const d=Number(b.dataset.d); S.set.pumpHours=Math.min(12,Math.max(1,pumpH()+d)); persistSet(); reschedule(); drawSheet(); return; }
     if (b.dataset.step === 'alarmVolume'){ const d=Number(b.dataset.d); S.set.alarmVolume=Math.min(100,Math.max(0,(S.set.alarmVolume||80)+d*10)); persistSet(); const pa=PALARM(); if(pa && pa.preview) pa.preview({sound:S.set.alarmSound, volume:S.set.alarmVolume}).catch(()=>{}); drawSheet(); return; }
@@ -1115,16 +1423,16 @@ $('#sheet').addEventListener('click', async e => {
       S.set.quick=quickKeys().filter(k=>k!=='custom:'+id);
       S.entries=S.entries.filter(e=>!(e.type==='custom'&&e.ctype===id));
       persistSet(); persist(); reschedule(); mirror(); sig=''; drawSheet(); render();
-      toast('Dato eliminato', 'Annulla', ()=>{ if(def) S.set.customTypes.push(def); removed.forEach(e=>S.entries.push(e)); S.entries.sort((a,b)=>a.t-b.t); persistSet(); persist(); mirror(); sig=''; drawSheet(); render(); });
+      toast(T('data_deleted'), T('undo'), ()=>{ if(def) S.set.customTypes.push(def); removed.forEach(e=>S.entries.push(e)); S.entries.sort((a,b)=>a.t-b.t); persistSet(); persist(); mirror(); sig=''; drawSheet(); render(); });
       return;
     }
-    if (b.dataset.act === 'testAlarm'){ const pa=PALARM(); if(pa){ if(pa.stopPreview) pa.stopPreview().catch(()=>{}); pa.schedule({id:99999, at:Date.now()+10000, title:'Prova sveglia', body:'Funziona! Premi «Ferma».', sound:S.set.alarmSound, feedback:S.set.alarmFeedback, volume:S.set.alarmVolume}).catch(()=>{}); toast('Sveglia tra 10 s — puoi bloccare lo schermo'); } else toast('Disponibile nell\'app installata'); return; }
+    if (b.dataset.act === 'testAlarm'){ const pa=PALARM(); if(pa){ if(pa.stopPreview) pa.stopPreview().catch(()=>{}); pa.schedule({id:99999, at:Date.now()+10000, title:T('test_alarm_title'), body:T('test_alarm_body'), sound:S.set.alarmSound, feedback:S.set.alarmFeedback, volume:S.set.alarmVolume}).catch(()=>{}); toast(T('alarm_in_10')); } else toast(T('available_in_app')); return; }
     if (b.dataset.act === 'newType'){ openSheet('newType', {_parent:'settings'}); return; }
     if (b.dataset.act === 'tutorial'){ closeSheet(); showTutorial(); return; }
     if (b.dataset.act === 'sync'){ openSheet('sync', {_parent:'settings'}); return; }
     if (b.dataset.act === 'ideas'){ openIdeas(); return; }
     if (b.dataset.act === 'supportAd'){ showSupportAd(); return; }
-    if (b.closest('[data-soon]')){ toast('Arriva col prossimo aggiornamento'); return; }
+    if (b.closest('[data-soon]')){ toast(T('next_update')); return; }
     if (b.dataset.act === 'closeSettings'){
       S.set.babyName = (SH.babyName || 'Tommi').trim() || 'Tommi';
       persistSet(); applySettings(); sig=''; closeSheet(); render(); return;
@@ -1148,111 +1456,111 @@ $('#sheet').addEventListener('click', async e => {
 async function act(a){
   const s = SH;
   if (a === 'syncCreate'){
-    toast('Collego…');
+    toast(T('connecting'));
     try{
       await window.PoppySync.signInIfNeeded();
       const r = await window.PoppySync.createBaby(S.set.babyName, S.entries, S.timer, S.sleep);
       SYNC.on=true; SYNC.babyId=r.babyId; SYNC.code=r.code; SYNC.last={}; S.entries.forEach(e=>SYNC.last[e.id]=e);
       S.set.sync={babyId:r.babyId, code:r.code}; persistSet(); startListen();
-      drawSheet(); toast('Creato! Codice '+r.code);
-    }catch(e){ toast('Errore: '+(e.message||e)); }
+      drawSheet(); toast(T('created_code', r.code));
+    }catch(e){ toast(T('err_prefix', (e.message||e))); }
     return;
   }
   if (a === 'syncJoin'){
-    const code=(s.joinCode||'').trim().toUpperCase(); if(!code) return toast('Inserisci un codice');
-    toast('Collego…');
+    const code=(s.joinCode||'').trim().toUpperCase(); if(!code) return toast(T('enter_code'));
+    toast(T('connecting'));
     try{
       await window.PoppySync.signInIfNeeded();
       const babyId = await window.PoppySync.joinBaby(code);
       SYNC.on=true; SYNC.babyId=babyId; SYNC.code=code; S.set.sync={babyId, code}; persistSet(); startListen();
-      drawSheet(); toast('Collegato!');
-    }catch(e){ toast('Codice non valido'); }
+      drawSheet(); toast(T('connected'));
+    }catch(e){ toast(T('invalid_code')); }
     return;
   }
   if (a === 'syncUnlink'){
     if (window.PoppySync) window.PoppySync.stop();
-    SYNC.on=false; SYNC.babyId=null; SYNC.code=null; S.set.sync=null; persistSet(); drawSheet(); toast('Scollegato');
+    SYNC.on=false; SYNC.babyId=null; SYNC.code=null; S.set.sync=null; persistSet(); drawSheet(); toast(T('unlinked'));
     return;
   }
   if (a === 'syncGoogle'){
-    toast('Accesso Google…');
-    try{ await window.PoppySync.signInGoogle(); drawSheet(); toast('Accesso Google effettuato'); }
-    catch(e){ toast('Accesso annullato'); }
+    toast(T('google_signing'));
+    try{ await window.PoppySync.signInGoogle(); drawSheet(); toast(T('google_done')); }
+    catch(e){ toast(T('google_cancel')); }
     return;
   }
   if (a === 'ideaAdd'){
-    const t=(s.ideaText||'').trim(); if(!t) return toast('Scrivi un\'idea');
-    try{ await window.PoppySync.addIdea(t); SH.ideaText=''; drawSheet(); toast('Idea inviata!'); }catch(e){ toast('Errore'); }
+    const t=(s.ideaText||'').trim(); if(!t) return toast(T('write_idea'));
+    try{ await window.PoppySync.addIdea(t); SH.ideaText=''; drawSheet(); toast(T('idea_sent')); }catch(e){ toast(T('error')); }
     return;
   }
   if (a === 'del'){
     if (!s.confirm){ s.confirm = true; drawSheet(); return; }
-    await api('delete', {ids: s.item.ids}); closeSheet(); toast('Eliminato'); return;
+    await api('delete', {ids: s.item.ids}); closeSheet(); toast(T('deleted')); return;
   }
   if (a === 'edit') return startEdit(s.item);
   if (a === 'saveSeno'){
-    const start = fromInput(s.start); if (!start) return toast('Data non valida');
+    const start = fromInput(s.start); if (!start) return toast(T('invalid_date'));
     const delta = start - s.item.t;
     const patches = s.segs.map(g => ({id:g.id, t:g.t+delta, side:g.side,
                                       dur: g.min === Math.max(1,Math.round(g.dur/60)) ? g.dur : g.min*60}));
-    await api('update', {patches}); closeSheet(); toast('Modificato'); return;
+    await api('update', {patches}); closeSheet(); toast(T('modified')); return;
   }
   if (a === 'saveNap'){
     if (s.edit){
       const t = fromInput(s.start), end = fromInput(s.end);
-      if (!(end > t)) return toast('La sveglia deve essere dopo');
-      await api('update', {patches:[{id:s.edit.e.id, t, end}]}); closeSheet(); toast('Modificato'); return;
+      if (!(end > t)) return toast(T('wake_after'));
+      await api('update', {patches:[{id:s.edit.e.id, t, end}]}); closeSheet(); toast(T('modified')); return;
     }
     const t = whenValue();
-    if (s.still && !S.sleep){ await api('sleep', {action:'start', t}); closeSheet(); toast('Buona nanna'); return; }
+    if (s.still && !S.sleep){ await api('sleep', {action:'start', t}); closeSheet(); toast(T('good_nap')); return; }
     const d = await api('entries', {type:'sonno', t, end: t + s.napMin*60000});
-    closeSheet(); toast('Salvato', 'Annulla', () => api('delete', {ids:[d.id]})); return;
+    closeSheet(); toast(T('saved'), T('undo'), () => api('delete', {ids:[d.id]})); return;
   }
   if (a === 'saveMed'){
-    const name = (s.name || '').trim(); if (!name) return toast('Dai un nome al farmaco');
-    const t = s.edit ? fromInput(s.custom) : whenValue(); if (!t) return toast('Data non valida');
+    const name = (s.name || '').trim(); if (!name) return toast(T('name_the_med'));
+    const t = s.edit ? fromInput(s.custom) : whenValue(); if (!t) return toast(T('invalid_date'));
     if (s.remOn) S.set.meds[name] = s.remMode==='daily'
       ? {on:true, mode:'daily', time:s.remTime||'09:00'}
       : {on:true, mode:'interval', hours:Math.max(1, s.remHours||8)};
     else if (S.set.meds[name]) S.set.meds[name].on = false;
     persistSet();
     const entry = {type:'farmaco', t, name, dose:(s.dose||'').trim()||undefined};
-    if (s.edit){ const {type, ...p} = entry; await api('update', {patches:[{id:s.edit.e.id, ...p}]}); closeSheet(); toast('Modificato'); return; }
+    if (s.edit){ const {type, ...p} = entry; await api('update', {patches:[{id:s.edit.e.id, ...p}]}); closeSheet(); toast(T('modified')); return; }
     const d = await api('entries', entry);
-    closeSheet(); toast('Farmaco salvato', 'Annulla', () => api('delete', {ids:[d.id]})); return;
+    closeSheet(); toast(T('med_saved'), T('undo'), () => api('delete', {ids:[d.id]})); return;
   }
   if (a === 'saveType'){
-    const name=(s.typeName||'').trim(); if(!name) return toast('Dai un nome al dato');
+    const name=(s.typeName||'').trim(); if(!name) return toast(T('name_the_data'));
     const def={id:uid(), name:name.slice(0,30), kind:(s.typeKind==='measure'?'measure':'event'),
                unit:(s.typeKind==='measure'?(s.typeUnit||'').trim().slice(0,12):''),
                icon:CICONS.includes(s.typeIcon)?s.typeIcon:'star', color:CCLS[s.typeColor]?s.typeColor:'teal'};
     S.set.customTypes=[...ctypes(), def];
     S.set.quick=[...quickKeys(), 'custom:'+def.id];
     persistSet(); sig='';
-    openSheet('settings', {babyName:S.set.babyName}); render(); toast(name+' aggiunto');
+    openSheet('settings', {babyName:S.set.babyName}); render(); toast(T('x_added', name));
     return;
   }
   if (a === 'saveCustom'){
-    const def=ctypeDef(s.ctype); if(!def) return toast('Tipo non valido');
-    const t = s.edit ? fromInput(s.custom) : whenValue(); if(!t) return toast('Data non valida');
-    if (def.kind==='measure' && (s.val===''||s.val==null||isNaN(Number(s.val)))) return toast('Inserisci un valore');
+    const def=ctypeDef(s.ctype); if(!def) return toast(T('invalid_type'));
+    const t = s.edit ? fromInput(s.custom) : whenValue(); if(!t) return toast(T('invalid_date'));
+    if (def.kind==='measure' && (s.val===''||s.val==null||isNaN(Number(s.val)))) return toast(T('enter_value'));
     const entry={type:'custom', t, ctype:s.ctype, val:def.kind==='measure'?Number(s.val):undefined,
                  unit:def.kind==='measure'?(def.unit||undefined):undefined, note:(s.note||'').trim()||undefined};
-    if (s.edit){ const {type, ...p}=entry; await api('update', {patches:[{id:s.edit.e.id, ...p}]}); closeSheet(); toast('Modificato'); return; }
+    if (s.edit){ const {type, ...p}=entry; await api('update', {patches:[{id:s.edit.e.id, ...p}]}); closeSheet(); toast(T('modified')); return; }
     const d = await api('entries', entry);
-    closeSheet(); toast(def.name+' salvato', 'Annulla', ()=>api('delete',{ids:[d.id]})); return;
+    closeSheet(); toast(T('x_saved', def.name), T('undo'), ()=>api('delete',{ids:[d.id]})); return;
   }
   if (a === 'save'){
     const t = s.edit ? fromInput(s.custom) : whenValue();
-    if (!t) return toast('Data non valida');
+    if (!t) return toast(T('invalid_date'));
     const entry = s.kind==='bottle' ? {type:'biberon', t, ml:s.ml, milk:s.milk}
                 : {type:'tiralatte', t, ml:s.ml, side:s.side};
     if (s.edit){
       const {type, ...p} = entry;
-      await api('update', {patches:[{id:s.edit.e.id, ...p}]}); closeSheet(); toast('Modificato'); return;
+      await api('update', {patches:[{id:s.edit.e.id, ...p}]}); closeSheet(); toast(T('modified')); return;
     }
     const d = await api('entries', entry);
-    closeSheet(); toast(s.kind==='pump'?'Tirata salvata':'Salvato', 'Annulla', () => api('delete', {ids:[d.id]}));
+    closeSheet(); toast(s.kind==='pump'?T('pump_saved'):T('saved'), T('undo'), () => api('delete', {ids:[d.id]}));
   }
 }
 $('#scrim').addEventListener('click', closeSheet);
@@ -1266,12 +1574,12 @@ $('#hero').addEventListener('click', async e => {
   const wasSleeping = !!S.sleep;
   if (b.dataset.start){
     await api('timer', {action:'start', side:b.dataset.start});
-    if (wasSleeping) toast('Nanna chiusa: si è svegliato');
+    if (wasSleeping) toast(T('nap_closed_woke'));
     return;
   }
   const a = b.dataset.t;
   if (a === 'resume') await api('timer', {action:'resume', side:b.dataset.side, session:b.dataset.session});
-  else if (a === 'stop'){ await api('timer', {action:'stop'}); toast('Poppata salvata'); }
+  else if (a === 'stop'){ await api('timer', {action:'stop'}); toast(T('feed_saved')); }
   else if (a) await api('timer', {action:a});
 });
 $('#napcard').addEventListener('click', async e => {
@@ -1279,19 +1587,19 @@ $('#napcard').addEventListener('click', async e => {
   buzz();
   const start = S.sleep.start;
   await api('sleep', {action:'stop'});
-  toast('Ha dormito ' + hDur(now()-start));
+  toast(T('slept_for', hDur(now()-start)));
 });
 $('#pumpcard').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; buzz();
   if (b.dataset.pumptog !== undefined){
     S.set.remOn = !S.set.remOn;
-    if (S.set.remOn){ S.set.notif = true; const ok = await NOTIF.ensurePerm(); if (!ok) toast('Attiva le notifiche nelle impostazioni'); else toast('Promemoria attivi · ogni '+pumpH()+' h'); }
-    else toast('Promemoria disattivati');
+    if (S.set.remOn){ S.set.notif = true; const ok = await NOTIF.ensurePerm(); if (!ok) toast(T('enable_notifs')); else toast(T('reminders_on', pumpH())); }
+    else toast(T('reminders_off_toast'));
     persistSet(); reschedule(); renderPump();
   } else if (b.dataset.nighttog !== undefined){
     S.set.nightMute = !S.set.nightMute;
     persistSet(); reschedule(); renderPump();
-    toast(S.set.nightMute ? 'Silenzioso di notte (22–7)' : 'Promemoria 24 h');
+    toast(S.set.nightMute ? T('night_silent_on') : T('reminders_24h'));
   }
 });
 $('#quick').addEventListener('click', e => { const b=e.target.closest('[data-open]'); if(!b) return; buzz(); openSheet(b.dataset.open); });
@@ -1311,7 +1619,7 @@ $('#impf').addEventListener('change', async ev => {
   try{
     const data = JSON.parse(await f.text());
     const arr = Array.isArray(data) ? data : (data.entries || []);
-    if (!arr.length){ toast('Nessuna voce nel file'); return; }
+    if (!arr.length){ toast(T('import_none')); return; }
     let n = 0;
     for (const raw of arr){
       if (!raw || !raw.type) continue;
@@ -1319,8 +1627,8 @@ $('#impf').addEventListener('change', async ev => {
       if (!S.entries.some(x => x.id === e.id)){ S.entries.push(e); n++; }
     }
     S.entries.sort((a,b)=>a.t-b.t); persist(); reschedule(); sig=''; render();
-    toast('Importate '+n+' voci');
-  }catch(e){ toast('File non valido'); }
+    toast(T('imported_n', n));
+  }catch(e){ toast(T('invalid_file')); }
 });
 $('#csv').addEventListener('click', exportCSV);
 $('#expjson').addEventListener('click', exportJSON);
@@ -1365,12 +1673,12 @@ function toast(msg, action, fn){
 /* ---------- tutorial primo avvio ---------- */
 function showTutorial(){
   const steps = [
-    {icon:'heart', cls:'sx',  title:'Benvenuto in Poppy', text:'Il diario semplice di pappe, nanna, tiralatte e altro. I dati restano sul telefono.'},
-    {icon:'heart', cls:'sx',  title:'Poppata al seno',     text:'Tocca SX o DX per avviare il timer. Puoi mettere in pausa, cambiare lato e chiudere la poppata.'},
-    {icon:'bottle',cls:'bot', title:'Registra tutto',      text:'Biberon, tiralatte, nanna e farmaci con un tocco dai tasti rapidi, che puoi riordinare come vuoi.'},
-    {icon:'drop',  cls:'pump',title:'Promemoria',          text:'Attiva gli avvisi per il tiralatte (ogni '+pumpH()+' h) e per i farmaci. Scegli tra una notifica o una sveglia insistente.'},
-    {icon:'scale', cls:'nap', title:'Dati personalizzati',  text:'Aggiungi cosa vuoi tracciare — peso, bagnetto, pannolini — e sincronizza tutto con l\'altro genitore tramite un codice.'},
-    {icon:'star',  cls:'bot', title:'Sostieni Poppy',       text:'L\'app è gratuita. Se ti va, puoi sostenere il progetto guardando una breve pubblicità quando vuoi, dalle impostazioni.'}
+    {icon:'heart', cls:'sx',  title:T('tut1_t'), text:T('tut1_x')},
+    {icon:'heart', cls:'sx',  title:T('tut2_t'), text:T('tut2_x', sideShort('sx'), sideShort('dx'))},
+    {icon:'bottle',cls:'bot', title:T('tut3_t'), text:T('tut3_x')},
+    {icon:'drop',  cls:'pump',title:T('tut4_t'), text:T('tut4_x', pumpH())},
+    {icon:'scale', cls:'nap', title:T('tut5_t'), text:T('tut5_x')},
+    {icon:'star',  cls:'bot', title:T('tut6_t'), text:T('tut6_x')}
   ];
   let i = 0;
   const el = document.createElement('div'); el.className = 'tut';
@@ -1379,13 +1687,13 @@ function showTutorial(){
   const draw = () => {
     const s = steps[i], last = i === steps.length-1;
     el.innerHTML = `
-      <button class="skip">${last?'':'Salta'}</button>
+      <button class="skip">${last?'':T('skip')}</button>
       <div class="body">
         <div class="ic ${s.cls}">${I[s.icon]}</div>
         <h2>${s.title}</h2><p>${s.text}</p>
       </div>
       <div class="dots">${steps.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>
-      <button class="next">${last?'Inizia':'Avanti'}</button>`;
+      <button class="next">${last?T('start_btn'):T('next_btn')}</button>`;
   };
   el.addEventListener('click', e => {
     if (e.target.closest('.skip')){ buzz(); finish(); }
@@ -1394,9 +1702,22 @@ function showTutorial(){
   draw(); document.body.appendChild(el);
 }
 
+/* ---------- testi statici (header, foot) ---------- */
+function applyStaticText(){
+  const hello = document.querySelector('.hello');
+  if (hello) hello.innerHTML = T('hdr_diary') + ' <span class="dot" id="net"></span>';
+  const gear = document.getElementById('gear'); if (gear) gear.setAttribute('aria-label', T('set_title'));
+  const sect = document.querySelector('.sect h3'); if (sect) sect.textContent = T('today');
+  const imp = document.getElementById('imp'); if (imp) imp.textContent = T('import');
+  const ej = document.getElementById('expjson'); if (ej) ej.textContent = T('export_json');
+  const ec = document.getElementById('csv'); if (ec) ec.textContent = T('export_csv');
+}
+
 /* ---------- avvio ---------- */
 seedIfEmpty();
 loadStore();
+setLang();
+applyStaticText();
 applySettings();
 NOTIF.initChannels();
 reschedule();
@@ -1420,7 +1741,7 @@ function onBack(){
   }
   const n = Date.now();
   if (n - _backExit < 2000){ const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App; if (A&&A.exitApp) A.exitApp(); }
-  else { _backExit = n; toast('Premi di nuovo per uscire'); }
+  else { _backExit = n; toast(T('press_again_exit')); }
 }
 (function registerBack(tries){
   const A = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
