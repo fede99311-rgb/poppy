@@ -458,6 +458,8 @@ const STR = {
   idea_ph:{it:"Proponi un miglioramento…",en:"Suggest an improvement…",es:"Propón una mejora…",fr:"Proposez une amélioration…",de:"Verbesserung vorschlagen…",pt:"Sugira uma melhoria…"},
   propose:{it:"Proponi",en:"Suggest",es:"Proponer",fr:"Proposer",de:"Vorschlagen",pt:"Sugerir"},
   ideas_hint:{it:"Tocca il cuore per votare. Le idee più votate verranno implementate.",en:"Tap the heart to vote. The most-voted ideas get built.",es:"Toca el corazón para votar. Las ideas más votadas se implementarán.",fr:"Touchez le cœur pour voter. Les idées les plus votées seront réalisées.",de:"Tippe auf das Herz, um abzustimmen. Die beliebtesten Ideen werden umgesetzt.",pt:"Toque no coração para votar. As ideias mais votadas serão implementadas."},
+  ideas_desc:{it:"Proponi una funzione e vota quelle degli altri: le più richieste verranno realizzate.",en:"Suggest a feature and vote on others' — the most requested ones get built.",es:"Propón una función y vota las de los demás: las más pedidas se harán realidad.",fr:"Proposez une fonction et votez pour celles des autres : les plus demandées seront réalisées.",de:"Schlage eine Funktion vor und stimme über andere ab – die gefragtesten werden umgesetzt.",pt:"Sugira um recurso e vote nos dos outros: os mais pedidos serão desenvolvidos."},
+  ideas_adnote:{it:"Per inviare una richiesta guarda un breve annuncio.",en:"Watch a short ad to submit a request.",es:"Mira un breve anuncio para enviar una solicitud.",fr:"Regardez une courte pub pour envoyer une demande.",de:"Sieh dir eine kurze Werbung an, um eine Anfrage zu senden.",pt:"Assista a um anúncio curto para enviar um pedido."},
   no_ideas:{it:"Ancora nessuna idea. Scrivi la prima!",en:"No ideas yet. Be the first!",es:"Aún no hay ideas. ¡Sé el primero!",fr:"Pas encore d'idées. Soyez le premier !",de:"Noch keine Ideen. Sei der Erste!",pt:"Ainda sem ideias. Seja o primeiro!"},
   med_edit:{it:"Modifica farmaco",en:"Edit med",es:"Editar medicina",fr:"Modifier le médicament",de:"Medikament bearbeiten",pt:"Editar remédio"},
   med_title:{it:"Farmaci / integratori",en:"Meds / supplements",es:"Medicinas / suplementos",fr:"Médicaments / compléments",de:"Medikamente / Ergänzungen",pt:"Remédios / suplementos"},
@@ -894,9 +896,25 @@ async function hideBottomBanner(){
   if (AdMob && AdMob.hideBanner){ try{ await AdMob.hideBanner(); await AdMob.removeBanner(); }catch(e){} }
 }
 window.IDEAS = [];
-const IDEAS_URL = 'mailto:info.fixlayer@gmail.com?subject=' + encodeURIComponent('Suggerimento Poppy') + '&body=' + encodeURIComponent('La mia idea per Poppy:\n\n');
-function openIdeas(){
-  try{ window.location.href = IDEAS_URL; }catch(e){ toast(T('error')); }
+const IDEA_AD_COST = 1; // numero di pubblicità da guardare per inviare una richiesta
+async function openIdeas(){
+  openSheet('ideas', {_parent:'settings'});
+  if (!window.PoppySync || !window.PoppySync.ready) return;
+  try{
+    await window.PoppySync.signInIfNeeded();
+    window.PoppySync.listenIdeas(list => { window.IDEAS = (list||[]).sort((a,b)=>(b.votes||0)-(a.votes||0)); if (SH && SH.kind==='ideas') drawSheet(); });
+  }catch(e){}
+}
+async function watchRewardedAd(){
+  const AdMob = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob;
+  if (!AdMob){ toast(T('ads_in_app')); return false; }
+  try{
+    toast(T('loading_ad'));
+    if (!_admobInit){ await AdMob.initialize({}); _admobInit = true; }
+    await AdMob.prepareRewardVideoAd({ adId: AD_REWARD_ID });
+    await AdMob.showRewardVideoAd();
+    return true;
+  }catch(e){ toast(T('ad_unavailable')); return false; }
 }
 let _admobInit = false;
 async function showSupportAd(){
@@ -1280,11 +1298,13 @@ function drawSheet(){
       h += `<div class="hint">${T('need_net_short')}</div><button class="save edit" data-act="closeSettings">${T('close')}</button>`;
       $('#sheet').innerHTML = h; return;
     }
+    h += `<div class="hint" style="margin:-4px 0 12px">${T('ideas_desc')}</div>`;
     h += `<div class="field"><input data-f="ideaText" class="nameinput" placeholder="${T('idea_ph')}" maxlength="200" value="${escAttr(s.ideaText||'')}"></div>`;
     h += `<button class="save sx" data-act="ideaAdd" style="background:var(--sx)">${T('propose')}</button>`;
+    h += `<div class="hint" style="margin:8px 0 2px">${T('ideas_adnote')}</div>`;
     h += `<div class="hint" style="margin:14px 0 6px">${T('ideas_hint')}</div>`;
     const mine = window.PoppySync.myUid && window.PoppySync.myUid();
-    const list = window.IDEAS || [];
+    const list = (window.IDEAS || []).slice(0, 25);
     h += list.length ? list.map(it => {
       const voted = it.voters && mine && it.voters.includes(mine);
       return `<button class="row" data-idea="${it.id}" data-voted="${voted?1:0}" style="margin-top:8px"><span class="ic ${voted?'sx':'man'}">${I.heart}</span><div class="main"><b>${escAttr(it.text)}</b></div><time>${it.votes||0}</time></button>`;
@@ -1512,6 +1532,7 @@ async function act(a){
   }
   if (a === 'ideaAdd'){
     const t=(s.ideaText||'').trim(); if(!t) return toast(T('write_idea'));
+    for (let i=0;i<IDEA_AD_COST;i++){ const ok = await watchRewardedAd(); if(!ok) return; }
     try{ await window.PoppySync.addIdea(t); SH.ideaText=''; drawSheet(); toast(T('idea_sent')); }catch(e){ toast(T('error')); }
     return;
   }
