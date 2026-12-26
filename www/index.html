@@ -31,6 +31,8 @@ body{font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"S
 button{font:inherit;color:inherit;cursor:pointer;border:0}
 button:active{transform:scale(.97)}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.ads-on{padding-bottom:64px}
+body.ads-on .sheet{margin-bottom:0}
 
 .top{display:flex;align-items:flex-end;justify-content:space-between;margin:4px 4px 16px}
 .top h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.02em}
@@ -156,7 +158,8 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
   padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);transform:translateY(105%);
   transition:transform .3s cubic-bezier(.2,.85,.25,1);z-index:11;max-height:92vh;overflow:auto}
 .sheet.on{transform:none}
-.grab{width:42px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px}
+.grab{position:sticky;top:-10px;z-index:4;height:0;padding:18px 0 12px;margin:-10px 0 6px;background:var(--card);cursor:pointer}
+.grab::before{content:"";display:block;width:42px;height:5px;border-radius:9px;background:var(--line);margin:0 auto}
 .sheet h2{margin:2px 0 18px;font-size:23px;font-weight:800;display:flex;align-items:center;gap:12px}
 .sheet h2 .ic{width:40px;height:40px;border-radius:13px}
 .field{margin-bottom:20px}
@@ -273,7 +276,7 @@ const I = {
   pause:'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>',
   bell:'<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
   chevron:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
-  gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.1"/><path d="M19.1 12a7.1 7.1 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1l-.3-2.4H10.3L10 4.6a7 7 0 0 0-1.7 1l-2.3-1-2 3.4 2 1.5a7.1 7.1 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.3 2.4h3.4l.3-2.4a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5a7.1 7.1 0 0 0 .1-1z"/></svg>',
+  gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
   scale:'<svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M12 4a8 8 0 0 0-8 8h16a8 8 0 0 0-8-8z"/><path d="M12 12l3-4"/></svg>',
   ruler:'<svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7 8v3M11 8v4M15 8v3M19 8v4"/></svg>',
   thermo:'<svg viewBox="0 0 24 24"><path d="M14 14.5V5a2 2 0 0 0-4 0v9.5a4 4 0 1 0 4 0z"/></svg>',
@@ -792,7 +795,7 @@ const NOTIF = {
   cancel(id){ if(this.timers[id]){ clearTimeout(this.timers[id]); delete this.timers[id]; } if(this.plugin){ try{ this.plugin.cancel({notifications:[{id}]}); }catch(e){} } },
   cancelBurst(baseId, count){ for(let k=0;k<count;k++) this.cancel(baseId+k); }
 };
-const PUMP_BURST = 12, ALARM_GAP = 30000, MED_BURST = 4;
+const PUMP_BURST = 1, ALARM_GAP = 30000, MED_BURST = 1;
 const PALARM = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PoppyAlarm) || null;
 function nextDailyMs(hhmm){ const [hh,mm]=(hhmm||'09:00').split(':').map(Number); const d=new Date(); d.setHours(hh||0, mm||0, 0, 0); if(d.getTime()<=Date.now()) d.setDate(d.getDate()+1); return d.getTime(); }
 function reschedule(){
@@ -807,7 +810,7 @@ function reschedule(){
   if (pa) pa.cancel({id:4001}).catch(()=>{});
   if (S.set.notif && S.set.remOn){
     const at = pumpDue();
-    if (at){
+    if (at && at > Date.now()){
       if (native) pa.schedule({id:4001, at, title:T('q_pump'), body:T('np_pump_body',H), sound:S.set.alarmSound, feedback:S.set.alarmFeedback, volume:S.set.alarmVolume}).catch(()=>{});
       else if (alarm) NOTIF.scheduleBurst(4001, PUMP_BURST, ALARM_GAP, at, T('q_pump'), T('np_pump_body',H), ch);
       else NOTIF.scheduleOnce(4001, at, T('q_pump'), T('np_pump_body2',H), ch);
@@ -824,10 +827,15 @@ function reschedule(){
       const at = daily ? nextDailyMs(m.time||'09:00') : (lastMed(name)||now()) + (m.hours||8)*3600000;
       const body = daily ? T('np_med_daily',name) : T('np_med_interval',(m.hours||8),name);
       const mtitle = T('np_med_title',name);
-      if (native) pa.schedule({id, at, title:mtitle, body, sound:S.set.alarmSound, feedback:S.set.alarmFeedback, volume:S.set.alarmVolume}).catch(()=>{});
-      else if (daily){ const [hh,mm]=(m.time||'09:00').split(':').map(Number); NOTIF.scheduleDaily(id, hh||0, mm||0, mtitle, body, ch); }
-      else if (alarm) NOTIF.scheduleBurst(id, MED_BURST, ALARM_GAP, at, mtitle, body, ch);
-      else NOTIF.scheduleOnce(id, at, mtitle, body, ch);
+      if (daily){
+        if (native) pa.schedule({id, at, title:mtitle, body, sound:S.set.alarmSound, feedback:S.set.alarmFeedback, volume:S.set.alarmVolume}).catch(()=>{});
+        else { const [hh,mm]=(m.time||'09:00').split(':').map(Number); NOTIF.scheduleDaily(id, hh||0, mm||0, mtitle, body, ch); }
+      }
+      else if (at > Date.now()){
+        if (native) pa.schedule({id, at, title:mtitle, body, sound:S.set.alarmSound, feedback:S.set.alarmFeedback, volume:S.set.alarmVolume}).catch(()=>{});
+        else if (alarm) NOTIF.scheduleBurst(id, MED_BURST, ALARM_GAP, at, mtitle, body, ch);
+        else NOTIF.scheduleOnce(id, at, mtitle, body, ch);
+      }
     } else NOTIF.cancel(id);
   }
 }
@@ -868,14 +876,27 @@ window.addEventListener('poppysync-ready', syncReconnect);
 
 /* ---------- spazio idee + supporto ---------- */
 const AD_REWARD_ID = 'ca-app-pub-7987496381410095/4175163588'; // Poppy Supporto Rewarded
-window.IDEAS = [];
-async function openIdeas(){
-  openSheet('ideas', {_parent:'settings'});
-  if (!window.PoppySync || !window.PoppySync.ready) return;
+const AD_BANNER_ID = 'ca-app-pub-7987496381410095/8296627991'; // Poppy Banner
+const adsRemoved = () => !!(S.set && S.set.adsRemoved);
+async function showBottomBanner(){
+  if (adsRemoved()) return;
+  const P = window.Capacitor && window.Capacitor.Plugins, AdMob = P && P.AdMob;
+  if (!AdMob || !AdMob.showBanner) return;
   try{
-    await window.PoppySync.signInIfNeeded();
-    window.PoppySync.listenIdeas(list => { window.IDEAS = (list||[]).sort((a,b)=>(b.votes||0)-(a.votes||0)); if (SH && SH.kind==='ideas') drawSheet(); });
+    if (!_admobInit){ await AdMob.initialize({}); _admobInit = true; }
+    await AdMob.showBanner({ adId: AD_BANNER_ID, adSize: 'ADAPTIVE_BANNER', position: 'BOTTOM_CENTER', margin: 0 });
+    document.body.classList.add('ads-on');
   }catch(e){}
+}
+async function hideBottomBanner(){
+  const P = window.Capacitor && window.Capacitor.Plugins, AdMob = P && P.AdMob;
+  document.body.classList.remove('ads-on');
+  if (AdMob && AdMob.hideBanner){ try{ await AdMob.hideBanner(); await AdMob.removeBanner(); }catch(e){} }
+}
+window.IDEAS = [];
+const IDEAS_URL = 'mailto:info.fixlayer@gmail.com?subject=' + encodeURIComponent('Suggerimento Poppy') + '&body=' + encodeURIComponent('La mia idea per Poppy:\n\n');
+function openIdeas(){
+  try{ window.location.href = IDEAS_URL; }catch(e){ toast(T('error')); }
 }
 let _admobInit = false;
 async function showSupportAd(){
@@ -1397,6 +1418,7 @@ function startEdit(it){
 }
 
 $('#sheet').addEventListener('click', async e => {
+  if (e.target.closest('.grab')){ buzz(); closeSheet(); return; }
   const b = e.target.closest('button'); if (!b || !SH) return;
   buzz();
   if (SH.kind === 'settings'){
@@ -1567,6 +1589,7 @@ $('#scrim').addEventListener('click', closeSheet);
 
 /* ---------- eventi ---------- */
 $('#gear').addEventListener('click', () => { buzz(); openSheet('settings', {babyName:S.set.babyName}); });
+$('#scrim').addEventListener('click', () => closeSheet());
 $('#hero').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   buzz();
@@ -1633,12 +1656,25 @@ $('#impf').addEventListener('change', async ev => {
 $('#csv').addEventListener('click', exportCSV);
 $('#expjson').addEventListener('click', exportJSON);
 
+async function saveExport(name, data, mime){
+  const P = window.Capacitor && window.Capacitor.Plugins;
+  const FS = P && P.Filesystem, Sh = P && P.Share;
+  if (FS && Sh){
+    try{
+      const res = await FS.writeFile({ path: name, data, directory: 'CACHE', encoding: 'utf8' });
+      await Sh.share({ title: name, url: res.uri, dialogTitle: name });
+    }catch(e){ if(!/cancel/i.test(String(e&&e.message))) toast(T('error')); }
+    return;
+  }
+  const blob = new Blob([data], {type:mime});
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 1000);
+}
+
 function exportJSON(){
   const data = JSON.stringify({entries:S.entries, timer:S.timer, sleep:S.sleep}, null, 1);
-  const blob = new Blob([data], {type:'application/json'});
-  const url = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = url; a.download = 'poppy.json'; document.body.appendChild(a); a.click();
-  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 1000);
+  saveExport('poppy.json', data, 'application/json');
 }
 
 function exportCSV(){
@@ -1653,10 +1689,7 @@ function exportCSV(){
                 dur===''?'':Math.round(dur*10)/10, e.ml??'', e.milk||'', e.name||'', e.dose||'',
                 cdef?(cdef.name||''):'', e.val??'', e.unit||'', e.note||''].map(esc).join(sep));
   }
-  const blob = new Blob(['﻿'+lines.join('\n')], {type:'text/csv;charset=utf-8'});
-  const url = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = url; a.download = 'poppy.csv'; document.body.appendChild(a); a.click();
-  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 1000);
+  saveExport('poppy.csv', '﻿'+lines.join('\n'), 'text/csv;charset=utf-8');
 }
 
 let toastT;
@@ -1724,6 +1757,7 @@ reschedule();
 render();
 if (!S.set.tutorialSeen) showTutorial();
 syncReconnect();
+showBottomBanner();
 setInterval(tick, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ render(); reschedule(); syncReconnect(); } });
 
