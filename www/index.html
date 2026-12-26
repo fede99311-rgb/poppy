@@ -574,6 +574,7 @@ const STR = {
   loading_ad:{it:"Carico l'annuncio…",en:"Loading the ad…",es:"Cargando el anuncio…",fr:"Chargement de la pub…",de:"Werbung wird geladen…",pt:"Carregando o anúncio…"},
   thanks_support:{it:"Grazie per il supporto! 💛",en:"Thanks for your support! 💛",es:"¡Gracias por tu apoyo! 💛",fr:"Merci pour votre soutien ! 💛",de:"Danke für deine Unterstützung! 💛",pt:"Obrigado pelo apoio! 💛"},
   ad_unavailable:{it:"Annuncio non disponibile ora",en:"Ad not available right now",es:"Anuncio no disponible ahora",fr:"Pub indisponible pour l'instant",de:"Werbung gerade nicht verfügbar",pt:"Anúncio indisponível agora"},
+  ad_incomplete:{it:"Annuncio non completato: guardalo fino alla fine per inviare.",en:"Ad not completed: watch it to the end to submit.",es:"Anuncio no completado: míralo hasta el final para enviar.",fr:"Pub non terminée : regardez-la jusqu'au bout pour envoyer.",de:"Werbung nicht beendet: sieh sie bis zum Ende, um zu senden.",pt:"Anúncio não concluído: assista até o fim para enviar."},
   next_update:{it:"Arriva col prossimo aggiornamento",en:"Coming in the next update",es:"Llega en la próxima actualización",fr:"Arrive à la prochaine mise à jour",de:"Kommt im nächsten Update",pt:"Chega na próxima atualização"},
   skip:{it:"Salta",en:"Skip",es:"Saltar",fr:"Passer",de:"Überspringen",pt:"Pular"},
   start_btn:{it:"Inizia",en:"Start",es:"Empezar",fr:"Commencer",de:"Los geht's",pt:"Começar"},
@@ -912,8 +913,22 @@ async function watchRewardedAd(){
     toast(T('loading_ad'));
     if (!_admobInit){ await AdMob.initialize({}); _admobInit = true; }
     await AdMob.prepareRewardVideoAd({ adId: AD_REWARD_ID });
-    await AdMob.showRewardVideoAd();
-    return true;
+    let earned = false, done = false, rw, dm, ff;
+    const ok = await new Promise(resolve => {
+      const finish = v => { if (done) return; done = true;
+        [rw,dm,ff].forEach(h => { try{ h && h.remove(); }catch(e){} });
+        resolve(v);
+      };
+      // Il premio scatta solo se l'annuncio è stato guardato correttamente fino in fondo
+      AdMob.addListener('onRewardedVideoAdReward', () => { earned = true; }).then(h => rw = h);
+      // L'utente ha chiuso l'annuncio (con la X): esito = premio ottenuto o no
+      AdMob.addListener('onRewardedVideoAdDismissed', () => finish(earned)).then(h => dm = h);
+      AdMob.addListener('onRewardedVideoAdFailedToShow', () => finish(false)).then(h => ff = h);
+      AdMob.showRewardVideoAd().then(res => { if (res && (res.type || res.amount)) earned = true; }).catch(() => finish(false));
+      setTimeout(() => finish(earned), 180000);
+    });
+    if (!ok) toast(T('ad_incomplete'));
+    return ok;
   }catch(e){ toast(T('ad_unavailable')); return false; }
 }
 let _admobInit = false;
