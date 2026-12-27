@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Poppy · Gestione idee</title>
+<style>
+  :root{--green:#2a9a60;--green2:#42bb87;--bg:#f5f7f6;--card:#fff;--line:#e5e9e7;--muted:#6b7772;--text:#1c2420;--danger:#d9534f}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+  header{background:linear-gradient(135deg,var(--green2),var(--green));color:#fff;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  header h1{font-size:18px;margin:0;font-weight:600}
+  header .who{font-size:13px;opacity:.9}
+  .wrap{max-width:760px;margin:0 auto;padding:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+  button{font:inherit;cursor:pointer;border:none;border-radius:10px;padding:10px 16px}
+  .btn-primary{background:var(--green);color:#fff}
+  .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  .idea{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+  .idea:last-child{border-bottom:none}
+  .votes{flex:0 0 auto;min-width:46px;text-align:center;background:#eef6f1;color:var(--green);border-radius:10px;padding:8px 6px;font-weight:700}
+  .idea .body{flex:1 1 auto;min-width:0}
+  .idea .txt{font-weight:600;word-wrap:break-word}
+  .idea .meta{font-size:12px;color:var(--muted);margin-top:3px}
+  .idea .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .idea .acts button{padding:7px 12px;font-size:13px}
+  .btn-del{background:#fdecec;color:var(--danger)}
+  .btn-edit{background:#eef1f0;color:var(--text)}
+  .muted{color:var(--muted)}
+  .empty{text-align:center;color:var(--muted);padding:30px 0}
+  .center{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:24px}
+  .drop{width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,var(--green2),var(--green));display:flex;align-items:center;justify-content:center}
+  .hidden{display:none}
+  .count{font-size:13px;color:var(--muted);margin-bottom:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Poppy · Gestione idee</h1>
+  <div style="display:flex;align-items:center;gap:12px">
+    <span class="who" id="who"></span>
+    <button class="btn-ghost" id="signout" style="color:#fff;border-color:rgba(255,255,255,.5)" onclick="doSignOut()">Esci</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- login -->
+  <div id="login" class="center">
+    <div class="drop">
+      <svg width="34" height="34" viewBox="-4.2 -3.2 32 32"><path d="M12 2.8s6 6.4 6 11.1a6 6 0 0 1-12 0C6 9.2 12 2.8 12 2.8z" fill="#fff"/><path d="M9.2 14.5a2.9 2.9 0 0 0 2.6 2.7" fill="none" stroke="#2a9a60" stroke-width="1.1" stroke-linecap="round"/></svg>
+    </div>
+    <p class="muted">Accedi con l'account proprietario per gestire le proposte degli utenti.</p>
+    <button class="btn-primary" onclick="doSignIn()">Accedi con Google</button>
+  </div>
+
+  <!-- not authorized -->
+  <div id="denied" class="center hidden">
+    <p>Questo account non è autorizzato alla gestione.</p>
+    <button class="btn-ghost" onclick="doSignOut()">Cambia account</button>
+  </div>
+
+  <!-- board -->
+  <div id="board" class="hidden">
+    <div class="count" id="count"></div>
+    <div class="card"><div id="list"><div class="empty">Carico…</div></div></div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, onSnapshot, doc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDlGm_vNf2xtBiaMt50zWsTw4XrTgxs6II",
+  authDomain: "poppy-c71a1.firebaseapp.com",
+  projectId: "poppy-c71a1",
+  storageBucket: "poppy-c71a1.firebasestorage.app",
+  messagingSenderId: "110814976797",
+  appId: "1:110814976797:web:623b42c5351fbdfcdadff4"
+};
+
+// Email autorizzate alla gestione
+const ADMIN_EMAILS = ["info.fixlayer@gmail.com", "fede99311@gmail.com"];
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+let unsub = null;
+
+window.doSignIn = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => alert("Accesso non riuscito: " + (e && e.message)));
+window.doSignOut = () => signOut(auth);
+
+function show(which){ ["login","denied","board"].forEach(id => $(id).classList.toggle("hidden", id !== which)); $("signout").style.display = which === "login" ? "none" : ""; }
+
+onAuthStateChanged(auth, user => {
+  if (unsub){ unsub(); unsub = null; }
+  if (!user){ $("who").textContent = ""; show("login"); return; }
+  $("who").textContent = user.email || "";
+  if (!ADMIN_EMAILS.includes((user.email || "").toLowerCase())){ show("denied"); return; }
+  show("board");
+  startBoard();
+});
+
+function startBoard(){
+  unsub = onSnapshot(collection(db, "ideas"), snap => {
+    const items = [];
+    snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+    items.sort((a, b) => (b.votes || 0) - (a.votes || 0));
+    render(items);
+  }, err => { $("list").innerHTML = '<div class="empty">Errore di lettura: ' + (err && err.message) + '</div>'; });
+}
+
+function fmtDate(ms){ if(!ms) return ""; try{ return new Date(ms).toLocaleDateString("it-IT",{day:"numeric",month:"short",year:"numeric"}); }catch(e){ return ""; } }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function render(items){
+  $("count").textContent = items.length + (items.length === 1 ? " proposta" : " proposte");
+  if (!items.length){ $("list").innerHTML = '<div class="empty">Nessuna proposta.</div>'; return; }
+  $("list").innerHTML = items.map(it => `
+    <div class="idea">
+      <div class="votes">▲<br>${it.votes || 0}</div>
+      <div class="body">
+        <div class="txt">${esc(it.text)}</div>
+        <div class="meta">${fmtDate(it.createdAt)} · ${(it.voters ? it.voters.length : 0)} votanti</div>
+        <div class="acts">
+          <button class="btn-edit" data-edit="${it.id}">Modifica</button>
+          <button class="btn-del" data-del="${it.id}">Elimina</button>
+        </div>
+      </div>
+    </div>`).join("");
+}
+
+$("list").addEventListener("click", async e => {
+  const del = e.target.closest("[data-del]"), ed = e.target.closest("[data-edit]");
+  if (del){
+    const row = del.closest(".idea"); const txt = row ? row.querySelector(".txt").textContent : "";
+    if (!confirm('Eliminare definitivamente questa proposta?\n\n"' + txt + '"')) return;
+    try{ await deleteDoc(doc(db, "ideas", del.dataset.del)); }catch(err){ alert("Eliminazione non riuscita: " + (err && err.message)); }
+  } else if (ed){
+    const row = ed.closest(".idea"); const cur = row ? row.querySelector(".txt").textContent : "";
+    const v = prompt("Modifica il testo della proposta:", cur);
+    if (v == null) return;
+    const t = v.trim(); if (!t) return;
+    try{ await updateDoc(doc(db, "ideas", ed.dataset.edit), { text: t.slice(0, 200) }); }catch(err){ alert("Modifica non riuscita: " + (err && err.message)); }
+  }
+});
+
+show("login");
+</script>
+</body>
+</html>
