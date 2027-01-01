@@ -437,6 +437,8 @@ const STR = {
   community:{it:"Community",en:"Community",es:"Comunidad",fr:"Communauté",de:"Community",pt:"Comunidade"},
   ideas_space:{it:"Spazio idee",en:"Ideas",es:"Ideas",fr:"Idées",de:"Ideen",pt:"Ideias"},
   ideas_sub:{it:"Suggerisci e vota i miglioramenti",en:"Suggest and vote on improvements",es:"Sugiere y vota mejoras",fr:"Proposez et votez des améliorations",de:"Verbesserungen vorschlagen und abstimmen",pt:"Sugira e vote melhorias"},
+  rate_app:{it:"Valuta Poppy",en:"Rate Poppy",es:"Valora Poppy",fr:"Notez Poppy",de:"Poppy bewerten",pt:"Avalie o Poppy"},
+  rate_app_sub:{it:"Lascia una recensione su Google Play",en:"Leave a review on Google Play",es:"Deja una reseña en Google Play",fr:"Laissez un avis sur Google Play",de:"Rezension bei Google Play schreiben",pt:"Deixe uma avaliação no Google Play"},
   support_ad:{it:"Supporta con una pubblicità",en:"Support with an ad",es:"Apoya con un anuncio",fr:"Soutenir avec une pub",de:"Mit Werbung unterstützen",pt:"Apoiar com um anúncio"},
   support_ad_sub:{it:"Guarda un annuncio per sostenere l'app",en:"Watch an ad to support the app",es:"Mira un anuncio para apoyar la app",fr:"Regardez une pub pour soutenir l'app",de:"Schau eine Werbung zur Unterstützung",pt:"Assista a um anúncio para apoiar"},
   done:{it:"Fatto",en:"Done",es:"Hecho",fr:"Terminé",de:"Fertig",pt:"Concluído"},
@@ -710,6 +712,7 @@ async function api(path, body){
     else if(path==='sleep'){ sleepAction(d, body); }
     if(path!=='state'){ d.entries.sort((a,b)=>a.t-b.t); persist(); reschedule(); mirror(); }
     render();
+    if(path==='entries' || ((path==='timer'||path==='sleep') && body && body.action==='stop')) maybeAskReview();
     return {entries:d.entries, timer:d.timer, sleep:d.sleep, now:now_ms(), id:d._id};
   }catch(e){ toast(T('err_prefix', e.message)); throw e; }
 }
@@ -942,6 +945,28 @@ async function showSupportAd(){
     await AdMob.showRewardVideoAd();
     toast(T('thanks_support'));
   }catch(e){ toast(T('ad_unavailable')); }
+}
+
+/* ---------- valutazione su Google Play ----------
+   Si chiede solo a chi usa Poppy da un po': almeno 7 giorni e 30 registrazioni,
+   subito dopo aver salvato qualcosa, mai di notte e al massimo ogni 120 giorni. */
+const REVIEW_DAYS = 7, REVIEW_ENTRIES = 30, REVIEW_GAP = 120*864e5;
+function reviewDue(t){
+  const h = new Date(t).getHours();
+  if (h < 8 || h >= 22) return false;
+  if (S.timer || S.sleep) return false;
+  if (!S.set.firstUse || t - S.set.firstUse < REVIEW_DAYS*864e5) return false;
+  if (S.entries.length < REVIEW_ENTRIES) return false;
+  return !S.set.reviewAsked || t - S.set.reviewAsked >= REVIEW_GAP;
+}
+function maybeAskReview(){
+  const R = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PoppyReview;
+  if (!R || !reviewDue(Date.now())) return;
+  setTimeout(() => {
+    if (document.hidden || SH || document.querySelector('.tut') || !reviewDue(Date.now())) return;
+    S.set.reviewAsked = Date.now(); persistSet();
+    try{ R.request().catch(()=>{}); }catch(e){}
+  }, 1500);
 }
 
 /* ---------- formattazione ---------- */
@@ -1277,6 +1302,7 @@ function drawSheet(){
     h += `<button class="setrow" data-act="sync" style="width:100%;text-align:left;background:none"><div><div class="lab">${T('sync_with')}</div><div class="sub2">${SYNC.on ? T('sync_linked', SYNC.code) : T('sync_same_baby')}</div></div><span class="sub2">${SYNC.on?'✓':'›'}</span></button>`;
     h += `<div class="label" style="margin:18px 0 2px">${T('community')}</div>`;
     h += `<button class="setrow" data-act="ideas" style="width:100%;text-align:left;background:none"><div><div class="lab">${T('ideas_space')}</div><div class="sub2">${T('ideas_sub')}</div></div><span class="sub2">›</span></button>`;
+    h += `<button class="setrow" data-act="rateApp" style="width:100%;text-align:left;background:none"><div><div class="lab">${T('rate_app')}</div><div class="sub2">${T('rate_app_sub')}</div></div><span class="sub2">›</span></button>`;
     h += `<button class="setrow" data-act="supportAd" style="width:100%;text-align:left;background:none"><div><div class="lab">${T('support_ad')}</div><div class="sub2">${T('support_ad_sub')}</div></div><span class="sub2">›</span></button>`;
     h += `<button class="save edit" data-act="closeSettings">${T('done')}</button>`;
     $('#sheet').innerHTML = h; return;
@@ -1488,6 +1514,7 @@ $('#sheet').addEventListener('click', async e => {
     if (b.dataset.act === 'tutorial'){ closeSheet(); showTutorial(); return; }
     if (b.dataset.act === 'sync'){ openSheet('sync', {_parent:'settings'}); return; }
     if (b.dataset.act === 'ideas'){ openIdeas(); return; }
+    if (b.dataset.act === 'rateApp'){ window.open('https://play.google.com/store/apps/details?id=it.venturini.poppy','_blank'); return; }
     if (b.dataset.act === 'supportAd'){ showSupportAd(); return; }
     if (b.closest('[data-soon]')){ toast(T('next_update')); return; }
     if (b.dataset.act === 'closeSettings'){
@@ -1791,6 +1818,7 @@ applySettings();
 NOTIF.initChannels();
 reschedule();
 render();
+if (!S.set.firstUse){ S.set.firstUse = S.entries.length ? Math.min(Date.now(), ...S.entries.map(e=>e.t||Date.now())) : Date.now(); persistSet(); }
 if (!S.set.tutorialSeen) showTutorial();
 syncReconnect();
 showBottomBanner();
